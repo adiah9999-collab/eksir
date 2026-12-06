@@ -797,9 +797,12 @@ const NOOR={
 };
 function noorImport(){
   let groups=[];
-  modal(`<h2 style="display:flex;align-items:center;gap:10px">${ico('students',30)} استيراد الطلاب من نور</h2>
-   <div class="muted" style="font-size:13.5px;line-height:1.9;margin-bottom:10px">من نظام نور: <b>التقارير ← الطلاب</b> ← اختر تقرير فيه أسماء الطلاب (مثل «بيانات الطلاب» أو «أسماء الطلاب حسب الفصل») ← <b>تصدير Excel</b>. بعدها اسحب الملف هنا. تقدر ترفع أكثر من ملف (ملف لكل فصل).</div>
+  modal(`<h2 style="display:flex;align-items:center;gap:10px">${ico('students',30)} استيراد الطلاب من نور أو منصة مدرستي</h2>
+   <div class="muted" style="font-size:13.5px;line-height:1.9;margin-bottom:10px">من نظام نور: <b>التقارير ← الطلاب</b> ← اختر تقرير فيه أسماء الطلاب (مثل «بيانات الطلاب» أو «أسماء الطلاب حسب الفصل») ← <b>تصدير Excel</b>. بعدها اسحب الملف هنا. تقدر ترفع أكثر من ملف (ملف لكل فصل).<br>من <b>منصة مدرستي</b>: صدّر قائمة الطلاب Excel إن توفر، أو افتح الفصل ← قائمة الطلاب، حدّد الجدول وانسخه (Ctrl+C) والصقه في خانة اللصق تحت.</div>
    <label class="drop" id="dz" style="display:block;cursor:pointer;text-align:center;padding:26px;border:2px dashed var(--line);border-radius:16px">${ico('backup',40)}<div style="font-weight:700;margin-top:6px">اسحب ملف نور هنا أو اضغط للاختيار</div><div class="muted" style="font-size:12.5px">Excel (xls / xlsx) أو CSV · يُقرأ على جهازك ولا يُرفع لأي مكان</div><input type="file" id="nf" multiple accept=".xls,.xlsx,.csv,.txt,.htm,.html" hidden></label>
+   <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">📋 لصق القائمة من منصة مدرستي (أو أي جدول)</summary>
+    <textarea class="input" id="pz" style="min-height:120px;margin-top:8px" placeholder="الصق هنا جدول الطلاب المنسوخ من منصة مدرستي…"></textarea>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input class="input" id="pzn" placeholder="اسم الفصل (مثال: أول ثانوي ٢)" style="max-width:260px"><button type="button" class="btn btn-ghost" id="pzb">قراءة القائمة</button></div></details>
    <div id="res" style="margin-top:12px"></div>
    <div class="actions"><button class="btn btn-primary" id="go" disabled>استيراد الطلاب</button><button type="button" class="btn btn-ghost" data-close>إلغاء</button></div>`,(o,close)=>{
     const res=$('#res',o),go=$('#go',o);
@@ -822,6 +825,10 @@ function noorImport(){
         const ex=findCls(a.headClass)||findCls(base);a.target=a.hasClassCol?'@col':ex?ex.id:'@new';a.newName=a.headClass||base;groups.push(a)}
       catch(e){console.error(e);groups.push({fileName:f.name,err:'تعذّرت قراءة الملف. افتحه في Excel واحفظه باسم «Excel Workbook (xlsx)» ثم جرّب مرة ثانية.'})}}draw()};
     $('#nf',o).onchange=e=>{load([...e.target.files]);e.target.value=''};
+    $('#pzb',o).onclick=()=>{const txt=$('#pz',o).value.trim();if(!txt){toast('الصق القائمة أولاً','bad');return}
+      const rows=txt.split(/\r?\n/).map(l=>l.split('\t').map(x=>x.trim()));const cname=$('#pzn',o).value.trim();const a=NOOR.analyze(rows,'منصة مدرستي'+(cname?' — '+cname:''));
+      if(!a.students.length){toast('ما لقيت أسماء طلاب في النص الملصوق','bad');return}
+      const ex=cname&&findCls(cname);a.target=a.hasClassCol&&!cname?'@col':ex?ex.id:'@new';a.newName=cname||a.headClass||'فصل من منصة مدرستي';groups.push(a);$('#pz',o).value='';draw()};
     const dz=$('#dz',o);dz.addEventListener('dragover',e=>{e.preventDefault();dz.style.borderColor='var(--accent)'});dz.addEventListener('dragleave',()=>dz.style.borderColor='');dz.addEventListener('drop',e=>{e.preventDefault();dz.style.borderColor='';load([...e.dataTransfer.files])});
     go.onclick=async()=>{go.disabled=true;const newClasses=[],newStudents=[];let skipped=0,updated=0;const upd=[];
       const getClass=name=>{name=String(name||'').trim()||'فصل بدون اسم';let c=findCls(name)||newClasses.find(x=>NOOR.norm(x.name)===NOOR.norm(name));if(!c){c={id:uid(),name,grade:'',subject:'كيمياء',created:Date.now()};newClasses.push(c);S.classes.push(c)}return c.id};
@@ -838,7 +845,7 @@ PAGES.students={title:'الطلاب',render(v,cls){
   const draw=()=>{let list=S.students.filter(s=>(!f||s.classId===f)&&(!q||s.name.includes(q)||String(s.number||'').includes(q))).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
     $('#list',v).innerHTML=list.length?studentTable(list):S.students.length?emptyState('students','لا يوجد طلاب مطابقون'):emptyState('students','لا يوجد طلاب بعد','أضف طالباً أو الصق قائمة الأسماء دفعة واحدة');$('#cnt',v).textContent=`${fmtNum(list.length)} طالب`;wireStudentTable(v)};
   v.innerHTML=`<div class="toolbar"><select class="input" id="cf" style="width:auto">${classOptions(f,'جميع الفصول')}</select><input class="input" id="sq" placeholder="تصفية بالاسم أو الرقم" style="max-width:240px"><span class="muted grow" id="cnt"></span>
-   <button class="btn btn-primary" id="add">${svgI.plus} إضافة طالب</button><button class="btn btn-ghost" id="bulk">إضافة قائمة أسماء</button><button class="btn btn-ghost" id="noor" style="border-color:var(--accent)">${ico('backup',20)} استيراد من نور</button></div><div class="glass card" id="list"></div>`;
+   <button class="btn btn-primary" id="add">${svgI.plus} إضافة طالب</button><button class="btn btn-ghost" id="bulk">إضافة قائمة أسماء</button><button class="btn btn-ghost" id="noor" style="border-color:var(--accent)">${ico('backup',20)} استيراد من نور / مدرستي</button></div><div class="glass card" id="list"></div>`;
   $('#cf',v).onchange=e=>{f=e.target.value;SS.setItem('eksir-sf',f);draw()};$('#sq',v).oninput=e=>{q=e.target.value.trim();draw()};
   $('#add',v).onclick=()=>studentForm({},f);$('#bulk',v).onclick=()=>bulkStudents(f);$('#noor',v).onclick=()=>noorImport();draw();
 }};
