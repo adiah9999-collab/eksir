@@ -737,7 +737,7 @@ const XL={
       T(r,'c').forEach((c,ci)=>{const ref=c.getAttribute('r');let col=ci;if(ref){col=0;for(const ch of ref.replace(/\d+/g,''))col=col*26+ch.charCodeAt(0)-64;col--}
         const t=c.getAttribute('t');const v=T(c,'v')[0]?.textContent;let val='';
         if(t==='s')val=ss[+v]??'';else if(t==='inlineStr')val=T(c,'t').map(x=>x.textContent).join('');else val=v??'';
-        row[col]=XL.num(val)})});
+        row[col]=(t==='s'||t==='inlineStr'||t==='str')?String(val).trim():XL.num(val)})});
     return Array.from(rows,r=>Array.from(r||[],x=>x??''))},
   num(v){if(/^-?\d+(\.\d+)?(E[+-]?\d+)?$/i.test(v)){const n=Number(v);if(Number.isInteger(n))return BigInt(Math.round(n)).toString();return String(n)}return String(v).trim()},
   xls(b){const dv=new DataView(b.buffer,b.byteOffset,b.byteLength);const u32=o=>dv.getUint32(o,true),u16=o=>dv.getUint16(o,true);
