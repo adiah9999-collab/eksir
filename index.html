@@ -1227,7 +1227,7 @@ PAGES.settings={title:'الإعدادات والنسخ الاحتياطي',rende
     catch(err){toast('الملف غير صالح — اختر ملف نسخة احتياطية من إكسير','bad')}e.target.value=''};
   $('#demo',v).onclick=async()=>{if(S.classes.some(c=>c.name==='فصل تجريبي'))return toast('الفصل التجريبي موجود مسبقاً','bad');await seedDemo();toast('تمت إضافة الفصل التجريبي');nav('#/dashboard')};
   $('#wipe',v).onclick=async()=>{if(!await confirmBox('حذف كل البيانات','سيتم حذف جميع الفصول والطلاب والحضور والدرجات والمواعيد والملفات من هذا الجهاز نهائياً، وتعود المقررات لحالتها الأصلية. ننصح بأخذ نسخة احتياطية أولاً.','حذف الكل'))return;
-    for(const k of DATA)await DB.clear(k);await DB.clear('blobs');await DB.del('meta','seed-curriculum');await DB.del('meta','seed-resources');await DB.del('meta','seed-local-ppt');await DB.del('meta','seed-local-lib');await DB.del('meta','fix-sahl-links');await seedCurriculum();await seedResources();await seedLocalPpt();await seedLocalLib();await fixResourceLinks();await loadAll();toast('تم حذف جميع البيانات');nav('#/dashboard')};
+    for(const k of DATA)await DB.clear(k);await DB.clear('blobs');await DB.del('meta','seed-curriculum');await DB.del('meta','seed-resources');await DB.del('meta','seed-local-ppt');await DB.del('meta','seed-local-lib');await DB.del('meta','fix-sahl-links');await DB.del('meta','seed-qbank-1');await seedCurriculum();await seedResources();await seedLocalPpt();await seedLocalLib();await fixResourceLinks();await seedQBank();await loadAll();toast('تم حذف جميع البيانات');nav('#/dashboard')};
 }};
 
 async function seedDemo(){
@@ -1667,7 +1667,7 @@ function renderAuth(mode,msg){
       else{const auth=await DB.get('meta','auth');const h=await hashPw(d.pw,auth.salt);if(h.hash!==auth.hash){$('#err').textContent='كلمة المرور غير صحيحة';f.pw.value='';f.pw.focus();return}}
       await enter()}finally{btn.disabled=false;btn.textContent=mode==='setup'?'إنشاء حسابي والبدء':'دخول'}};
 }
-async function enter(){unlocked=true;SS.setItem('eksir-u','1');await seedCurriculum();await seedResources();await seedLocalPpt();await seedLocalLib();await fixResourceLinks();await loadAll();shell();resetIdle();route()}
+async function enter(){unlocked=true;SS.setItem('eksir-u','1');await seedCurriculum();await seedResources();await seedLocalPpt();await seedLocalLib();await fixResourceLinks();await seedQBank();await loadAll();shell();resetIdle();route()}
 
 /* ================= التشغيل ================= */
 /* ================= ملف الإنجاز: سجل توثيق شواهد الأداء الوظيفي ================= */
@@ -2140,7 +2140,7 @@ PAGES.bank={title:'بنك الأسئلة والاختبارات',render(v){
   const list=()=>S.questions.filter(x=>(!crs||x.courseId===crs)&&(!tp||x.topicId===tp)&&(!q||x.text.includes(q)||(x.ch||[]).some(c=>c.includes(q)))).sort((a,b)=>a.created-b.created);
   const draw=()=>{const l=list();$('#bn',v).textContent=fmtNum(S.questions.length);SS.setItem('eksir-bsel',JSON.stringify([...sel]));
     $('#selbar',v).innerHTML=sel.size?`<span>حددت <b>${fmtNum(sel.size)}</b> سؤالاً</span><button class="btn btn-primary btn-sm" id="mk">📝 إنشاء اختبار منها</button><button class="btn btn-ghost btn-sm" id="clr">إلغاء التحديد</button>`:(l.length?`<button class="btn btn-ghost btn-sm" id="all">تحديد الكل (${fmtNum(l.length)})</button><button class="btn btn-ghost btn-sm" id="rnd">🎲 اختيار ٥ عشوائياً</button>`:'');
-    $('#ql',v).innerHTML=l.length?`<div class="list">${l.map((x,i)=>`<div class="li qrow"><input type="checkbox" data-sel="${x.id}" ${sel.has(x.id)?'checked':''} style="width:18px;height:18px"><div style="flex:1;min-width:0;cursor:pointer" data-ed="${x.id}"><div style="font-weight:600">${fmtNum(i+1)}. ${esc(x.text)}</div><div class="muted" style="font-size:12px">${QT[x.type]} · ${QL[x.level]||''} · ${esc(topicName(x.topicId))} · الإجابة: ${esc(ansText(x))}</div></div></div>`).join('')}</div>`
+    $('#ql',v).innerHTML=l.length?`<div class="list">${l.map((x,i)=>`<div class="li qrow"><input type="checkbox" data-sel="${x.id}" ${sel.has(x.id)?'checked':''} style="width:18px;height:18px"><div style="flex:1;min-width:0;cursor:pointer" data-ed="${x.id}"><div style="font-weight:600;white-space:pre-line">${fmtNum(i+1)}. ${esc(x.text)}</div><div class="muted" style="font-size:12px">${QT[x.type]} · ${QL[x.level]||''} · ${esc(topicName(x.topicId))}${x.src?' · '+esc(x.src):''} · الإجابة: ${esc(ansText(x))}</div></div></div>`).join('')}</div>`
       :emptyState('note','لا توجد أسئلة هنا بعد','أضف سؤالاً أو الصق مجموعة أسئلة دفعة واحدة');
     $$('[data-sel]',v).forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.sel):sel.delete(c.dataset.sel);draw()});
     $$('[data-ed]',v).forEach(d=>d.onclick=()=>qEdit(S.questions.find(x=>x.id===d.dataset.ed)));
@@ -2217,7 +2217,7 @@ PAGES.quiz={title:id=>S.quizzes.find(z=>z.id===id)?.title||'اختبار',render
   $('#del',v).onclick=async()=>{if(await confirmBox('حذف الاختبار','سيُحذف الاختبار ورصد إجاباته. الأسئلة تبقى في البنك، وعمود الدرجات يبقى في «التقويم والدرجات».','حذف الاختبار')){await remove('quizzes',z.id);toast('حُذف الاختبار');nav('#/bank')}};
   const qv=$('#qv',v);
   if(tab==='show'){let i=0,rev=false;const draw=()=>{const q=qs[i];if(!q){qv.innerHTML=emptyState('note','لا أسئلة','');return}
-      qv.innerHTML=`<div class="glass card qshow"><div class="muted">السؤال ${fmtNum(i+1)} من ${fmtNum(qs.length)} · ${QT[q.type]}</div><div class="qs-t">${esc(q.text)}</div>
+      qv.innerHTML=`<div class="glass card qshow"><div class="muted">السؤال ${fmtNum(i+1)} من ${fmtNum(qs.length)} · ${QT[q.type]}</div><div class="qs-t" style="white-space:pre-line">${esc(q.text)}</div>
        ${q.type==='mcq'?`<div class="qs-ch">${q.ch.map((c,j)=>`<div class="qs-c ${rev&&j===q.ans?'ok':''}"><b>${AR_L[j]}</b> ${esc(c)}</div>`).join('')}</div>`:q.type==='tf'?`<div class="qs-ch"><div class="qs-c ${rev&&q.ans?'ok':''}"><b>✔</b> صواب</div><div class="qs-c ${rev&&!q.ans?'ok':''}"><b>✖</b> خطأ</div></div>`:`${rev?`<div class="qs-c ok" style="margin-top:14px">${esc(q.ans)}</div>`:''}`}
        <div style="display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap"><button class="btn btn-ghost" id="pv" ${i?'':'disabled'}>→ السابق</button><button class="btn btn-primary" id="rv">${rev?'إخفاء الإجابة':'👁 إظهار الإجابة'}</button><button class="btn btn-ghost" id="pick">🎲 اختر طالباً يجيب</button><button class="btn btn-ghost" id="nx" ${i<qs.length-1?'':'disabled'}>التالي ←</button></div><div id="pk2" class="qs-pk"></div></div>`;
       $('#pv',qv).onclick=()=>{i--;rev=false;draw()};$('#nx',qv).onclick=()=>{i++;rev=false;draw()};$('#rv',qv).onclick=()=>{rev=!rev;draw()};
@@ -2250,7 +2250,7 @@ PAGES.quiz={title:id=>S.quizzes.find(z=>z.id===id)?.title||'اختبار',render
 }};
 function printQuiz(z,key){const I=pfInfo();const qs=z.qids.map(i=>S.questions.find(q=>q.id===i)).filter(Boolean);const total=qs.reduce((a,q)=>a+q.pts,0);
   printHTML(z.title,`<div class="hd"><div><h1>${esc(z.title)}${key?' — نموذج الإجابة':''}</h1><div class="muted">${esc(I.school)} · ${esc(Stats.className(z.classId))} · ${fmtDate(z.date)}</div></div><div class="muted" style="text-align:left">${key?'':'اسم الطالب: ........................<br>'}الدرجة: ${key?fmtNum(total,1):'........ / '+fmtNum(total,1)}</div></div>
-   ${qs.map((q,i)=>`<div style="break-inside:avoid;margin-bottom:12px"><b>${fmtNum(i+1)}. ${esc(q.text)}</b> <span class="muted">(${fmtNum(q.pts,1)})</span>${q.type==='tf'?` <span style="margin-inline-start:10px">( &nbsp;&nbsp; )</span>`:''}
+   ${qs.map((q,i)=>`<div style="break-inside:avoid;margin-bottom:12px"><b style="white-space:pre-line">${fmtNum(i+1)}. ${esc(q.text)}</b> <span class="muted">(${fmtNum(q.pts,1)})</span>${q.type==='tf'?` <span style="margin-inline-start:10px">( &nbsp;&nbsp; )</span>`:''}
     ${q.type==='mcq'?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin-top:4px;padding-inline-start:16px">${q.ch.map((c,j)=>`<div>${key&&j===q.ans?'<b style="color:#0f6d64">✔ ':''}${AR_L[j]}) ${esc(c)}${key&&j===q.ans?'</b>':''}</div>`).join('')}</div>`:q.type==='short'?`<div style="margin-top:6px">${key?`<b style="color:#0f6d64">${esc(q.ans)}</b>`:'..........................................................................................'}</div>`:key?`<b style="color:#0f6d64">${q.ans?'صواب':'خطأ'}</b>`:''}</div>`).join('')}
    <div class="muted" style="margin-top:20px">معلم المادة: ${esc(I.teacher)}</div>`)}
 function printAnalysis(z,A){printHTML('تحليل '+z.title,`${PF_CSS}${pfHead()}<div class="pft"><h1>تحليل نتائج اختبار</h1><div>${esc(z.title)} · ${esc(Stats.className(z.classId))} · ${fmtDate(z.date)}</div></div>
@@ -2384,6 +2384,115 @@ PAGES.platforms={title:'مدرستي ونور',render(v){
   $$('[data-a]',v).forEach(r=>r.onclick=()=>noorEntry(S.assessments.find(a=>a.id===r.dataset.a)));
   $$('[data-pp]',v).forEach(b=>b.onclick=()=>{const p=S.preps.find(x=>x.id===b.dataset.pp);prepToPlatform(S.topics.find(t=>t.id===p.topicId),p)});
 }};
+
+/* ================= بذرة بنك الأسئلة: كيمياء ٣ (بنك عين من مدرستي + أسئلة إكسير) ================= */
+/* [رمز الدرس, النوع, المستوى, نص السؤال, البدائل|null, الإجابة, المصدر 'ien'|'eks'] */
+const QSEED=[
+/* ---------- 1-1 أنواع المخاليط ---------- */
+['1-1','short','e','اربط كل مصطلح بوصفه:\n(أ) المخاليط المتجانسة  (ب) المخاليط غير المتجانسة  (ج) المخلوط الغروي  (د) المخلوط المعلق\n١- مخاليط لها تركيب ثابت وتمتزج مكوناتها بانتظام مثل محلول السكر وتسمى المحلول الحقيقي\n٢- غير متجانس ويمكن فصله بالترويق وجسيماته ترى بالعين المجردة مثل الطباشير في الماء\n٣- غير متجانس وجسيماته لا ترى بالعين المجردة مثل الدم والحليب\n٤- مخلوط لا تمتزج فيه المواد بل تبقى متمايزة بعضها عن بعض',null,'أ←١ ، ب←٤ ، ج←٣ ، د←٢','ien'],
+['1-1','short','h','اربط كل مخلوط غروي بنوعه (الجسيمات المنتشرة في وسط الانتشار):\n(أ) الدخان  (ب) رذاذ مزيل العرق  (ج) المايونيز  (د) الهلاميات  (هـ) الأحجار الكريمة الملونة\n١- سائل في سائل  ٢- سائل في صلب  ٣- صلب في غاز  ٤- صلب في صلب  ٥- سائل في غاز',null,'أ←٣ ، ب←٥ ، ج←١ ، د←٢ ، هـ←٤','ien'],
+['1-1','short','m','اربط طريقة الفصل بالمثال المناسب:\n(أ) الطرد المركزي  (ب) التحليل الكهربائي  (ج) الترويق والترشيح  (د) التبخير\n١- محلول ملح الطعام  ٢- الطباشير في الماء  ٣- الدم  ٤- السبائك',null,'أ←٣ ، ب←٤ ، ج←٢ ، د←١','ien'],
+['1-1','tf','e','ماء البحر مخلوط متجانس لوجود الطين والأوساخ العالقة به، كما يعد مخلوطاً غير متجانس لوجود المواد الذائبة فيه.',null,false,'ien'],
+['1-1','tf','h','قيادة السيارات في الضباب باستخدام الأنوار العالية أكثر صعوبة من القيادة باستخدام الأنوار المنخفضة.',null,true,'ien'],
+['1-1','tf','m','تبقى جسيمات المذاب في المخلوط الغروي متباعدة ومترسبة ومنفصلة عن المذيب.',null,false,'ien'],
+['1-1','mcq','e','تشتت جسيمات المخلوط الغروي لشعاع الضوء يسمى:',['الحركة البراونية','تأثير تندال','الترسب','الامتزاز'],1,'eks'],
+['1-1','mcq','m','المخلوط الذي تترسب جسيماته إذا ترك فترة دون تحريك هو:',['المحلول','المخلوط الغروي','المخلوط المعلق','السبيكة'],2,'eks'],
+['1-1','mcq','m','الحركة العشوائية غير المنتظمة لجسيمات المخلوط الغروي تسمى:',['تأثير تندال','الحركة البراونية','الانتشار','الأسموزية'],1,'eks'],
+['1-1','tf','e','المحلول مخلوط متجانس قد يكون غازياً أو سائلاً أو صلباً.',null,true,'eks'],
+/* ---------- 1-2 تركيز المحلول ---------- */
+['1-2','tf','e','تركيز الشاي ذي اللون الغامق أعلى من تركيز الشاي ذي اللون الفاتح.',null,true,'ien'],
+['1-2','short','m','اربط طريقة التعبير عن التركيز بالوصف المناسب:\n(أ) المولارية والمولالية والكسر المولي  (ب) النسبة المئوية الحجمية والمولارية  (ج) المولالية والكسر المولي  (د) النسبة المئوية بالحجم والنسبة المئوية بالكتلة\n١- الوحيدتان اللتان تتضمنان النسبة المئوية  ٢- تعتمد على كمية المذيب  ٣- تعتمد على عدد مولات المذاب بالنسبة لكمية أخرى  ٤- أساسها حجم المحلول',null,'أ←٣ ، ب←٤ ، ج←٢ ، د←١','ien'],
+['1-2','mcq','m','محلول مائي نسبة المذاب فيه بالكتلة 20%، يعني ذلك أن كل 100 g من المحلول تحتوي على 20 g مذاب و:',['20 g من الماء','40 g من الماء','60 g من الماء','80 g من الماء'],3,'ien'],
+['1-2','tf','h','كتلة حمض النيتريك HNO₃ النقي في لتر من محلوله المائي الذي نسبة المذاب فيه 69.4% بالكتلة وكثافته 1.65 g/mL تساوي 13.451 g.',null,false,'ien'],
+['1-2','mcq','e','وحدة المولارية (M) هي:',['mol/kg','mol/L','g/L','g/mol'],1,'eks'],
+['1-2','mcq','m','مولارية محلول يحتوي 0.5 mol من NaCl في 250 mL من المحلول تساوي:',['0.125 M','0.5 M','1 M','2 M'],3,'eks'],
+['1-2','mcq','h','حجم المحلول القياسي 2.0 M اللازم لتحضير 500 mL من محلول 0.40 M يساوي:',['50 mL','100 mL','200 mL','250 mL'],1,'eks'],
+['1-2','mcq','m','المولالية هي عدد مولات المذاب في:',['1 L من المحلول','1 kg من المذيب','1 kg من المحلول','1 L من المذيب'],1,'eks'],
+['1-2','tf','m','مجموع الكسور المولية لجميع مكونات المحلول يساوي 1.',null,true,'eks'],
+/* ---------- 1-3 العوامل المؤثرة في الذوبان ---------- */
+['1-3','mcq','e','القاعدة التي تفسر ذوبان المواد القطبية في المذيبات القطبية هي:',['الشبيه يذيب الشبيه','قانون هنري','قانون بويل','مبدأ لوتشاتلييه'],0,'eks'],
+['1-3','mcq','m','زيادة الضغط فوق سائل تؤدي إلى:',['نقص ذائبية الغاز فيه','زيادة ذائبية الغاز فيه','عدم تغير ذائبية الغاز','زيادة ذائبية المواد الصلبة فقط'],1,'eks'],
+['1-3','tf','m','تزداد ذائبية الغازات في الماء بارتفاع درجة الحرارة.',null,false,'eks'],
+['1-3','mcq','m','المحلول الذي يحتوي على كمية مذاب أكبر مما يحتويه المحلول المشبع عند نفس الظروف يسمى:',['غير مشبع','مشبع','فوق مشبع','مخفف'],2,'eks'],
+['1-3','short','h','ذائبية غاز 0.85 g/L عند ضغط 4.0 atm. احسب ذائبيته عند ضغط 1.0 atm وعند نفس درجة الحرارة.',null,'0.21 g/L (حسب قانون هنري S₁/P₁ = S₂/P₂)','eks'],
+['1-3','mcq','e','أي العوامل التالية لا يزيد سرعة الذوبان؟',['التحريك','تصغير حجم الجسيمات','رفع درجة الحرارة','زيادة حجم البلورات'],3,'eks'],
+/* ---------- 1-4 الخواص الجامعة للمحاليل ---------- */
+['1-4','mcq','m','الخواص الجامعة للمحاليل هي:',['انخفاض الضغط البخاري، ارتفاع درجة الغليان، الحرارة النوعية','انخفاض الضغط البخاري، الحرارة النوعية، الضغط الأسموزي','انخفاض الضغط البخاري، ارتفاع درجة الغليان، الضغط الأسموزي','ارتفاع درجة الغليان، الحرارة النوعية، الضغط الأسموزي'],2,'ien'],
+['1-4','tf','h','مركب السكروز له تأثير أكبر من مركب كلوريد الصوديوم في الخواص الجامعة (عند نفس التركيز).',null,false,'ien'],
+['1-4','short','h','غشاء شبه منفذ يفصل محلول السكروز في الماء عن الماء النقي. اربط الوصف بالمصطلح:\n(أ) لا يمكن أن تنفذ عبر الغشاء  (ب) يمكن أن تنفذ عبر الغشاء  (ج) الجهة التي يظهر فيها الضغط الأسموزي  (د) انتشار جزيئات المذيب عبر غشاء شبه منفذ من التركيز الأعلى للمذيب إلى الأقل  (هـ) حاجز يسمح بعبور بعض الجزيئات ولا يسمح بعبور غيرها  (و) الجهة التي تعبر منها جزيئات الماء أكثر  (ز) من الخواص الجامعة للمحاليل\n١- الضغط الأسموزي  ٢- جهة المحلول  ٣- جهة المذيب النقي  ٤- جزيئات الماء  ٥- الغشاء شبه المنفذ  ٦- جزيئات السكر  ٧- الأسموزية',null,'أ←٦ ، ب←٤ ، ج←٢ ، د←٧ ، هـ←٥ ، و←٣ ، ز←١','ien'],
+['1-4','tf','e','للمحلول درجة غليان أعلى من درجة غليان المذيب النقي؛ لأن جسيمات المذاب تخفض الضغط البخاري للمحلول، فيحتاج إلى درجة حرارة أعلى ليتساوى ضغطه البخاري مع الضغط الخارجي.',null,true,'ien'],
+['1-4','mcq','m','الخواص الجامعة تعتمد على:',['نوع جسيمات المذاب','عدد جسيمات المذاب','لون المذاب','كتلة المذيب فقط'],1,'eks'],
+['1-4','mcq','h','أي المحاليل التالية (بنفس المولالية) له أعلى درجة غليان؟',['السكروز','NaCl','CaCl₂','الجلوكوز'],2,'eks'],
+['1-4','short','h','احسب الانخفاض في درجة تجمد محلول مائي من السكروز تركيزه 0.50 m، علماً بأن Kf للماء = 1.86 °C/m.',null,'ΔTf = Kf × m = 1.86 × 0.50 = 0.93 °C','eks'],
+['1-4','tf','m','يرش الملح على الطرق في الشتاء لرفع درجة تجمد الماء.',null,false,'eks'],
+/* ---------- 2-1 مقدمة في الأحماض والقواعد ---------- */
+['2-1','mcq','e','المحلول الذي يحتوي على تركيزين متساويين من أيونات الهيدروجين وأيونات الهيدروكسيد هو المحلول:',['المتعادل','الحمضي','القاعدي','المتردد'],0,'ien'],
+['2-1','short','m','اربط تراكيز الأيونات بنوع المحلول:\n(أ) [H⁺] > [OH⁻]  (ب) [OH⁻] > [H⁺]  (ج) [H⁺] = [OH⁻]\n١- محلول متعادل  ٢- محلول حمضي  ٣- محلول قاعدي',null,'أ←٢ ، ب←٣ ، ج←١','ien'],
+['2-1','tf','e','في نموذج أرهينيوس يكون الحمض هو المادة المانحة لأيون الهيدروجين، والقاعدة هي المادة المستقبلة له.',null,false,'ien'],
+['2-1','tf','m','كل حمض أو قاعدة حسب نموذجي أرهينيوس وبرونستد-لوري يُعد حمضاً أو قاعدة حسب لويس، وليس العكس دائماً.',null,true,'ien'],
+['2-1','mcq','h','في التفاعل: SnCl₄ + 2Cl⁻ ⇌ [SnCl₆]²⁻ يكون حمض لويس وقاعدة لويس على الترتيب:',['Cl⁻ ثم SnCl₄','SnCl₄ ثم Cl⁻','[SnCl₆]²⁻ ثم Cl⁻','SnCl₄ ثم [SnCl₆]²⁻'],1,'ien'],
+['2-1','mcq','m','أي مما يلي يصنف حمضاً حسب نموذج أرهينيوس؟',['CaO','Na₂CO₃','KOH','HCl'],3,'ien'],
+['2-1','mcq','m','القاعدة المرافقة للحمض HSO₄⁻ هي:',['H₂SO₄','SO₄²⁻','H₃O⁺','OH⁻'],1,'eks'],
+['2-1','mcq','m','المادة التي تسلك سلوك الحمض أحياناً وسلوك القاعدة أحياناً أخرى تسمى:',['متعادلة','مترددة (أمفوتيرية)','قاعدة مرافقة','دليل'],1,'eks'],
+['2-1','mcq','e','قاعدة لويس هي المادة التي:',['تستقبل زوجاً من الإلكترونات','تمنح زوجاً من الإلكترونات','تمنح أيون هيدروجين','تنتج أيون الهيدروكسيد'],1,'eks'],
+/* ---------- 2-2 قوة الأحماض والقواعد ---------- */
+['2-2','mcq','e','الحمض الذي يتأين كلياً في المحلول المائي هو:',['CH₃COOH','HF','HCl','H₂CO₃'],2,'eks'],
+['2-2','tf','m','كلما زادت قيمة ثابت تأين الحمض Ka كان الحمض أضعف.',null,false,'eks'],
+['2-2','mcq','m','الحمض الضعيف:',['يتأين كلياً في الماء','يتأين جزئياً في الماء','لا يوصل الكهرباء أبداً','قاعدته المرافقة ضعيفة جداً'],1,'eks'],
+['2-2','mcq','h','أي الأحماض التالية هو الأقوى؟',['Ka = 1.8×10⁻⁵','Ka = 6.8×10⁻⁴','Ka = 4.9×10⁻¹⁰','Ka = 4.5×10⁻⁷'],1,'eks'],
+['2-2','tf','m','قوة الحمض تعني تركيزه في المحلول.',null,false,'eks'],
+/* ---------- 2-3 أيونات الهيدروجين والرقم الهيدروجيني ---------- */
+['2-3','mcq','e','قيمة الرقم الهيدروجيني pH للماء النقي عند 25 °C تساوي:',['0','1','7','14'],2,'eks'],
+['2-3','mcq','m','قيمة ثابت تأين الماء Kw عند 25 °C هي:',['1.0×10⁻⁷','1.0×10⁻¹⁴','1.0×10⁻¹','1.0×10¹⁴'],1,'eks'],
+['2-3','mcq','m','محلول [H⁺] فيه = 1.0×10⁻³ M، قيمة pH له:',['3','11','-3','7'],0,'eks'],
+['2-3','short','h','احسب pH لمحلول [OH⁻] فيه = 1.0×10⁻⁴ M عند 25 °C.',null,'pOH = 4 ، pH = 14 − 4 = 10','eks'],
+['2-3','tf','e','كلما قلت قيمة pH زادت حمضية المحلول.',null,true,'eks'],
+/* ---------- 2-4 التعادل ---------- */
+['2-4','mcq','e','نواتج تفاعل التعادل بين حمض وقاعدة هي:',['ملح وماء','ملح وغاز','حمض وماء','قاعدة وملح'],0,'eks'],
+['2-4','mcq','m','النقطة التي تتساوى عندها مولات أيونات H⁺ من الحمض مع مولات OH⁻ من القاعدة في المعايرة تسمى:',['نقطة النهاية','نقطة التكافؤ','نقطة التجمد','نقطة الغليان'],1,'eks'],
+['2-4','short','h','احتاج 25.0 mL من محلول NaOH تركيزه 0.10 M لمعايرة 20.0 mL من HCl. احسب مولارية HCl.',null,'0.125 M (مولات NaOH = 0.0025 mol = مولات HCl ÷ 0.020 L)','eks'],
+['2-4','tf','m','المحلول المنظم يقاوم التغير في قيمة pH عند إضافة كميات قليلة من حمض أو قاعدة.',null,true,'eks'],
+['2-4','mcq','h','محلول ملح NH₄Cl في الماء يكون:',['حمضياً','قاعدياً','متعادلاً','لا يذوب'],0,'eks'],
+/* ---------- 3-1 الأكسدة والاختزال ---------- */
+['3-1','mcq','e','الأكسدة هي:',['اكتساب الإلكترونات','فقد الإلكترونات','اكتساب البروتونات','فقد النيوترونات'],1,'eks'],
+['3-1','mcq','m','عدد تأكسد الكبريت في H₂SO₄ هو:',['+2','+4','+6','-2'],2,'eks'],
+['3-1','tf','m','العامل المؤكسد هو المادة التي تُختزل في التفاعل.',null,true,'eks'],
+['3-1','mcq','m','في التفاعل: Zn + Cu²⁺ → Zn²⁺ + Cu ، العامل المختزل هو:',['Zn','Cu²⁺','Zn²⁺','Cu'],0,'eks'],
+['3-1','mcq','e','عدد تأكسد العنصر في حالته الحرة (مثل O₂ و Na) يساوي:',['+1','-1','صفر','+2'],2,'eks'],
+/* ---------- 3-2 وزن معادلات الأكسدة والاختزال ---------- */
+['3-2','tf','e','في معادلة الأكسدة والاختزال الموزونة يكون عدد الإلكترونات المفقودة مساوياً لعدد الإلكترونات المكتسبة.',null,true,'eks'],
+['3-2','mcq','m','في طريقة نصف التفاعل في وسط حمضي، نضيف لموازنة ذرات الأكسجين:',['OH⁻','H₂O','H⁺','e⁻'],1,'eks'],
+['3-2','mcq','h','في نصف التفاعل: MnO₄⁻ → Mn²⁺ (وسط حمضي) عدد الإلكترونات المكتسبة هو:',['2','3','5','7'],2,'eks'],
+['3-2','short','m','اكتب نصف تفاعل الأكسدة في التفاعل: Mg + 2H⁺ → Mg²⁺ + H₂',null,'Mg → Mg²⁺ + 2e⁻','eks'],
+/* ---------- 4-1 الخلايا الجلفانية ---------- */
+['4-1','mcq','e','في الخلية الجلفانية يحدث التأكسد عند:',['المهبط (الكاثود)','المصعد (الأنود)','القنطرة الملحية','الأسلاك'],1,'eks'],
+['4-1','mcq','m','وظيفة القنطرة الملحية في الخلية الجلفانية:',['توصيل الإلكترونات','السماح بمرور الأيونات للحفاظ على التعادل الكهربائي','رفع الجهد','منع التفاعل'],1,'eks'],
+['4-1','tf','m','الخلية الجلفانية تحول الطاقة الكهربائية إلى طاقة كيميائية.',null,false,'eks'],
+['4-1','short','h','احسب جهد الخلية القياسي E°cell لخلية خارصين-نحاس، علماً بأن E°(Cu²⁺/Cu) = +0.34 V و E°(Zn²⁺/Zn) = -0.76 V.',null,'E°cell = 0.34 − (−0.76) = +1.10 V','eks'],
+['4-1','mcq','m','إذا كانت قيمة E°cell موجبة فإن التفاعل:',['غير تلقائي','تلقائي','متزن','لا يحدث'],1,'eks'],
+/* ---------- 4-2 البطاريات ---------- */
+['4-2','mcq','e','البطارية التي يمكن إعادة شحنها تسمى:',['بطارية أولية','بطارية ثانوية','خلية جافة','خلية وقود'],1,'eks'],
+['4-2','mcq','m','المصعد في الخلية الجافة الخارصين-كربون هو:',['الكربون','الخارصين','MnO₂','NH₄Cl'],1,'eks'],
+['4-2','tf','m','خلية الوقود الهيدروجينية تنتج الماء ناتجاً رئيساً.',null,true,'eks'],
+['4-2','mcq','h','تآكل الحديد عملية:',['أكسدة واختزال','تعادل','ترسيب فقط','تحلل حراري'],0,'eks'],
+['4-2','short','m','اذكر طريقتين لحماية الحديد من التآكل.',null,'الطلاء أو الدهان ، الجلفنة (تغطية بالخارصين) ، الحماية الكاثودية بفلز أنشط','eks'],
+/* ---------- 4-3 التحليل الكهربائي ---------- */
+['4-3','mcq','e','الخلية التي تستخدم الطاقة الكهربائية لإحداث تفاعل غير تلقائي تسمى:',['خلية جلفانية','خلية تحليل كهربائي','خلية وقود','بطارية جافة'],1,'eks'],
+['4-3','mcq','m','عند التحليل الكهربائي لمصهور NaCl يتكون عند المهبط:',['غاز الكلور','الصوديوم','الهيدروجين','الأكسجين'],1,'eks'],
+['4-3','tf','m','في خلية التحليل الكهربائي يكون المصعد موجباً.',null,true,'eks'],
+['4-3','mcq','m','الطلاء الكهربائي تطبيق على:',['الخلايا الجلفانية','التحليل الكهربائي','خلايا الوقود','الترشيح'],1,'eks'],
+['4-3','tf','h','في تنقية النحاس كهربائياً يوضع النحاس غير النقي مهبطاً.',null,false,'eks'],
+];
+async function seedQBank(){
+  if(await DB.get('meta','seed-qbank-1'))return;
+  const tp=code=>S.topics.find(t=>t.courseId==='crs3'&&t.code===code)||null;
+  if(!S.topics||!S.topics.length)S.topics=await DB.all('topics');
+  const now=Date.now(),have=new Set((await DB.all('questions')).map(q=>q.id));
+  const rows=QSEED.map((r,i)=>{const [code,type,level,text,ch,ans,src]=r;const t=tp(code);
+    return {id:'qs1-'+i,type,level,pts:1,text,ch:type==='mcq'?ch:undefined,ans,topicId:t?.id||'',courseId:'crs3',src:src==='ien'?'بنك عين (مدرستي)':'إكسير',created:now+i}}).filter(q=>!have.has(q.id));
+  if(rows.length)await DB.putMany('questions',rows);
+  await setMeta('seed-qbank-1',{at:now,n:rows.length});
+}
 
 (async function boot(){
   document.documentElement.dataset.theme=LS.getItem('eksir-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
