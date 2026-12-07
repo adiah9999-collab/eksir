@@ -1216,7 +1216,7 @@ PAGES.settings={title:'الإعدادات والنسخ الاحتياطي',rende
   <div class="glass card" style="margin-top:16px"><h3>${ico('backup',26)} النسخ الاحتياطي والاستعادة</h3>
     <p class="muted" style="margin-top:0;font-size:14px">${ART?'بياناتك محفوظة في حسابك على Claude وتتزامن بين أجهزتك (الملفات المرفوعة تبقى على الجهاز الذي رفعتها منه). لنقل بياناتك من نسخة الكمبيوتر: خذ نسخة احتياطية هناك ثم «استعادة من نسخة» هنا.':'البيانات محفوظة داخل متصفح هذا الجهاز.'} النسخة تشمل الملفات المرفوعة. خذ نسخة احتياطية أسبوعياً واحفظها في Google Drive أو فلاش، ويمكنك استعادتها على أي جهاز.<br>آخر نسخة: <b>${lastBk?fmtDate(ymd(new Date(Number(lastBk)))):'لم تُؤخذ بعد'}</b></p>
     <div style="display:flex;gap:10px;flex-wrap:wrap">${ART?'':'<button class="btn btn-primary" id="exp">تنزيل نسخة احتياطية</button>'}<label class="btn btn-ghost">استعادة من نسخة<input type="file" id="imp" accept=".json,application/json" hidden></label>
-    <button class="btn btn-ghost" id="demo">تجربة ببيانات تدريبية</button><button class="btn btn-danger" id="wipe">حذف كل البيانات</button></div>
+    <button class="btn btn-ghost" id="demo">تجربة ببيانات تدريبية</button><button class="btn btn-ghost" id="newy">🎓 بدء فصل أو عام دراسي جديد</button><button class="btn btn-danger" id="wipe">حذف كل البيانات</button></div>
     <div class="muted" style="font-size:12px;margin-top:10px">«البيانات التدريبية» تضيف فصلاً باسم «فصل تجريبي» بطلاب وهميين لتجربة التطبيق، ويمكنك حذفه من صفحة الفصل.</div></div>`;
   $('#pf',v).onsubmit=async e=>{e.preventDefault();S.profile={...S.profile,...formData(e.target)};await setMeta('profile',S.profile);toast('تم حفظ البيانات')};
   $('#pw',v).onsubmit=async e=>{e.preventDefault();const d=formData(e.target);const auth=await DB.get('meta','auth');const h=await hashPw(d.old,auth.salt);
@@ -1231,6 +1231,7 @@ PAGES.settings={title:'الإعدادات والنسخ الاحتياطي',rende
       for(const k of DATA){await DB.clear(k);await DB.putMany(k,d[k]||[])}await DB.clear('blobs');for(const b of d.blobs||[]){const blob=b64ToBlob(b.data);await DB.put('blobs',{id:b.id,blob})}if(d.profile)await setMeta('profile',d.profile);await loadAll();toast('تمت الاستعادة بنجاح');nav('#/dashboard')}
     catch(err){toast('الملف غير صالح — اختر ملف نسخة احتياطية من إكسير','bad')}e.target.value=''};
   $('#demo',v).onclick=async()=>{if(S.classes.some(c=>c.name==='فصل تجريبي'))return toast('الفصل التجريبي موجود مسبقاً','bad');await seedDemo();toast('تمت إضافة الفصل التجريبي');nav('#/dashboard')};
+  $('#newy',v).onclick=()=>newTermModal();
   $('#wipe',v).onclick=async()=>{if(!await confirmBox('حذف كل البيانات','سيتم حذف جميع الفصول والطلاب والحضور والدرجات والمواعيد والملفات من هذا الجهاز نهائياً، وتعود المقررات لحالتها الأصلية. ننصح بأخذ نسخة احتياطية أولاً.','حذف الكل'))return;
     for(const k of DATA)await DB.clear(k);await DB.clear('blobs');await DB.del('meta','seed-curriculum');await DB.del('meta','seed-resources');await DB.del('meta','seed-local-ppt');await DB.del('meta','seed-local-lib');await DB.del('meta','fix-sahl-links');await DB.del('meta','seed-qbank-1');await seedCurriculum();await seedResources();await seedLocalPpt();await seedLocalLib();await fixResourceLinks();await seedQBank();await loadAll();toast('تم حذف جميع البيانات');nav('#/dashboard')};
 }};
@@ -3093,6 +3094,47 @@ function arButtons(host,id){const m=MOLS[id];const ql=arQuickLook();
   if(ql){const a=$('#arql',host);a.href=URL.createObjectURL(molUSDZ(id))}
   $('#arcam',host).onclick=()=>molCamera(id);
   $('#ardl',host).onclick=()=>{const u=URL.createObjectURL(molUSDZ(id));const l=document.createElement('a');l.href=u;l.download=`${m.name} ${id}.usdz`;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('نُزّل ملف USDZ — افتحه على جهاز آبل ليظهر بالواقع المعزز')}}
+
+/* ================= بدء فصل دراسي أو عام دراسي جديد ================= */
+function newTermModal(){
+  const cnt=k=>fmtNum((S[k]||[]).length);
+  const opts=[
+   ['students','الطلاب والفصول',`${cnt('students')} طالب في ${cnt('classes')} فصل`,['students','classes'],'y'],
+   ['grades','الحضور والمشاركة والتقويمات والدرجات والاختبارات المنفذة',`${cnt('attendance')} سجل حضور · ${cnt('assessments')} تقويم · ${cnt('quizzes')} اختبار`,['attendance','assessments','scores','quizzes'],'ty'],
+   ['marks','نقاط المتابعة والأوسمة',`${cnt('marks')} نقطة`,['marks'],'ty'],
+   ['plans','الخطط العلاجية',`${cnt('plans')} خطة`,['plans'],'ty'],
+   ['contacts','سجل التواصل مع أولياء الأمور',`${cnt('contacts')} تواصل`,['contacts'],'ty'],
+   ['events','مواعيد التقويم',`${cnt('events')} موعد`,['events'],'ty'],
+   ['done','علامات «تم شرحه» في المكتبة وتنفيذ التحضير','تبدأ خطة التوزيع من جديد',[],'ty'],
+   ['evidence','شواهد الأداء الوظيفي (ملف الإنجاز)',`${cnt('evidence')} شاهد · الأفضل الاحتفاظ بها`,['evidence'],'']];
+  modal(`<h2>🎓 بدء فصل أو عام دراسي جديد</h2>
+   <div class="field"><label>نوع البداية</label><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn btn-ghost btn-sm"><input type="radio" name="ty" value="t"> فصل دراسي جديد (نفس الطلاب)</label><label class="btn btn-ghost btn-sm"><input type="radio" name="ty" value="y" checked> عام دراسي جديد (طلاب جدد)</label></div></div>
+   <div class="field"><label>اسم الفصل أو العام الجديد</label><input class="input" id="nterm" value="${esc(S.profile.term||'')}" placeholder="١٤٤٨هـ — الفصل الدراسي الأول"></div>
+   <div class="field"><label>ما الذي يُمسح؟</label><div id="nopts">${opts.map(([k,t,s])=>`<label class="li" style="cursor:pointer"><input type="checkbox" data-o="${k}" style="width:18px;height:18px"><div style="flex:1"><b>${t}</b><div class="muted" style="font-size:12px">${s}</div></div></label>`).join('')}</div></div>
+   <div class="glass" style="padding:10px;border-radius:12px;font-size:13px">✅ <b>يبقى كما هو دائماً:</b> مكتبة المقرر وملفاتها، بنك الأسئلة، تحضير الدروس، بطاقات التجارب، الإعدادات وكلمة المرور.<br>📅 تُفرّغ تواريخ الفترات وبداية خطة التوزيع لتضبطها للفصل الجديد.</div>
+   <div class="glass" style="padding:10px;border-radius:12px;font-size:13px;margin-top:8px;border:1px solid #ea580c66">⚠️ <b>الخطوة ١:</b> خذ نسخة احتياطية أولاً لتحفظ بيانات هذا العام (تقدر ترجع لها في أي وقت).<div style="margin-top:6px"><button type="button" class="btn btn-primary btn-sm" id="nbk">⬇️ تنزيل نسخة احتياطية</button> <span id="nbks" class="muted"></span></div></div>
+   <div class="actions"><button class="btn btn-danger" id="ngo" disabled>🎓 ابدأ الجديد</button><button type="button" class="btn btn-ghost" data-close>إلغاء</button></div>`,(o,close)=>{
+    let backed=false;
+    const setTy=()=>{const ty=$('[name=ty]:checked',o).value;$$('[data-o]',o).forEach(c=>{const d=opts.find(x=>x[0]===c.dataset.o);c.checked=d[4].includes(ty)})};
+    $$('[name=ty]',o).forEach(r=>r.onchange=setTy);setTy();
+    $('#nbk',o).onclick=async()=>{await eksirBackupDownload();backed=true;$('#nbks',o).textContent='✔ تم التنزيل';$('#ngo',o).disabled=false};
+    $('#ngo',o).onclick=async()=>{if(!backed)return toast('نزّل النسخة الاحتياطية أولاً','bad');
+      const sel=$$('[data-o]:checked',o).map(c=>c.dataset.o);if(!sel.length)return toast('اختر شيئاً واحداً على الأقل للمسح','bad');
+      const names=sel.map(k=>opts.find(x=>x[0]===k)[1]).join('، ');
+      if(!await confirmBox('بدء الجديد',`سيُمسح من هذا الجهاز: ${esc(names)}. النسخة الاحتياطية محفوظة عندك. متابعة؟`,'ابدأ الجديد'))return;
+      if(sel.includes('evidence'))for(const f of S.evidence.flatMap(x=>x.files||[]))await DB.del('blobs',f.id);
+      for(const k of sel){const d=opts.find(x=>x[0]===k);for(const st of d[3]){await DB.clear(st);S[st]=[]}}
+      if(sel.includes('done')){S.topics=S.topics.map(t=>({...t,done:null}));await saveMany('topics',S.topics);S.preps=S.preps.map(p=>({...p,exec:[]}));await saveMany('preps',S.preps)}
+      const pr={...S.profile,term:$('#nterm',o).value.trim()||S.profile.term};
+      if(pr.period){const ps={...(pr.period.periods||{})};Object.keys(ps).forEach(k=>ps[k]={...ps[k],from:'',to:''});pr.period={...pr.period,periods:ps,ov:{}}}
+      if(pr.pacing)Object.keys(pr.pacing).forEach(c=>pr.pacing[c]={...pr.pacing[c],start:''});
+      if(sel.includes('students'))pr.pacing={};
+      S.profile=pr;await setMeta('profile',pr);await loadAll();close();toast('بدأ الفصل الجديد ✔');nav('#/dashboard')};
+  })}
+async function eksirBackupDownload(){toast('جارٍ تجهيز النسخة…');const data={app:'eksir',version:2,exported:new Date().toISOString(),profile:S.profile};DATA.forEach(k=>data[k]=S[k]);
+  data.blobs=[];for(const f of [...S.files,...S.evidence.flatMap(x=>x.files||[])]){const r=await DB.get('blobs',f.id);if(r)data.blobs.push({id:f.id,data:await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(r.blob)})})}
+  const b=new Blob([JSON.stringify(data)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`إكسير-نسخة-احتياطية-${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  LS.setItem('eksir-lastbackup',Date.now());toast('تم تنزيل النسخة الاحتياطية')}
 
 (async function boot(){
   document.documentElement.dataset.theme=LS.getItem('eksir-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
