@@ -506,6 +506,7 @@ const NAV=[
   {r:'preps',t:'تحضير الدروس',i:'file'},
   {r:'pacing',t:'خطة توزيع المنهج',i:'calendar'},
   {r:'bank',t:'بنك الأسئلة والاختبارات',i:'light'},
+  {r:'omr',t:'التصحيح الآلي بالكاميرا',i:'grades'},
   {sec:'الطلاب والفصول'},
   {r:'classes',t:'الفصول الدراسية',i:'classes'},
   {r:'students',t:'الطلاب',i:'students'},
@@ -2729,6 +2730,22 @@ function quizScanTab(z,qv){const qs=quizQs(z);const total=qs.reduce((a,q)=>a+q.p
       $('[data-skip]',card).onclick=()=>{item.done=true;card.remove()};
       $('#okall',qv).style.display=''}catch(err){card.innerHTML=`<span class="pill bad">خطأ</span> ${esc(err.message||String(err))}`}}};
   $('#okall',qv).onclick=async()=>{let n=0;for(const it of pending.filter(x=>!x.done&&x.card.isConnected)){$('[data-ok]',it.card)?.click();n++}toast(n?`اعتُمدت ${fmtNum(n)} ورقة`:'لا توجد أوراق بانتظار الاعتماد')}}
+
+/* ================= صفحة التصحيح الآلي (مدخل مباشر) ================= */
+PAGES.omr={title:'التصحيح الآلي بالكاميرا',render(v){
+  const qz=S.quizzes.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.created-a.created);
+  v.innerHTML=`<div class="glass card"><h3>📷 التصحيح الآلي بالكاميرا: كيف يعمل؟</h3>
+   <div class="list">
+    <div class="li"><span style="font-size:24px">1️⃣</span><div><b>أنشئ اختباراً</b><div class="muted">من «بنك الأسئلة والاختبارات» حدد الأسئلة ثم «📝 إنشاء اختبار منها» واختر الفصل.</div></div></div>
+    <div class="li"><span style="font-size:24px">2️⃣</span><div><b>اطبع أوراق الإجابة</b><div class="muted">زر «🖨️ أوراق الإجابة» أدناه: ورقة لكل طالب فيها اسمه ورمزه، والطالب يظلّل الدائرة بقلم غامق.</div></div></div>
+    <div class="li"><span style="font-size:24px">3️⃣</span><div><b>صوّر الأوراق</b><div class="muted">زر «📷 صحّح الآن» ثم صوّر الورقة كاملة (المربعات السوداء الأربعة ظاهرة) أو اختر صوراً متعددة، فتُرصد الدرجة تلقائياً في التقويم.</div></div></div>
+   </div>
+   <div class="toolbar" style="margin-top:10px"><a class="btn btn-primary btn-sm" href="#/bank">${svgI.plus} إنشاء اختبار جديد</a></div></div>
+  <div class="glass card" style="margin-top:16px"><h3>📝 اختباراتك</h3>${qz.length?`<div class="list">${qz.map(z=>{const done=Object.keys(z.resp||{}).length;return `<div class="li" style="flex-wrap:wrap"><span style="font-size:22px">📝</span><div style="flex:1;min-width:160px"><div style="font-weight:600">${esc(z.title)}</div><div class="muted" style="font-size:12px">${esc(Stats.className(z.classId))} · ${fmtNum((z.qids||[]).length)} سؤال · صُحّح ${fmtNum(done)} طالب${z.sheet?' · الأوراق مطبوعة ✔':''}</div></div>
+     <button class="btn btn-ghost btn-sm" data-pr="${z.id}">🖨️ أوراق الإجابة</button><a class="btn btn-primary btn-sm" href="#/quiz/${z.id}/scan">📷 صحّح الآن</a></div>`}).join('')}</div>`
+   :emptyState('note','لا توجد اختبارات بعد','ابدأ من بنك الأسئلة: حدد أسئلة ثم «إنشاء اختبار منها»')}</div>`;
+  $$('[data-pr]',v).forEach(b=>b.onclick=()=>quizPrintMenu(S.quizzes.find(z=>z.id===b.dataset.pr)));
+}};
 
 /* ================= خطة توزيع المنهج على أسابيع الفصل + تنبيه التأخر ================= */
 const PAC_DEF={start:'',weeks:18,per:4,off:[],alloc:{}};
