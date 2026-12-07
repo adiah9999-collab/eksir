@@ -282,6 +282,8 @@ svg.barcode{max-width:100%;height:auto}
 .qgrid td,.qgrid th{text-align:center;padding:4px}.qgrid td:first-child{text-align:right}.qc{width:34px;height:34px;border-radius:10px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-size:16px;color:var(--text)}.qc.ok{background:#10b981;border-color:#10b981;color:#fff}.qc.no{background:#ef4444;border-color:#ef4444;color:#fff}.absr{opacity:.55}
 .xl{margin:4px 0;padding-inline-start:22px;line-height:1.9}.xppe{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.xt td{height:32px}
 @media (max-width:1000px){#bgrid{grid-template-columns:1fr!important}}
+.plat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.plat{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px;border-radius:18px;cursor:pointer;border:1px solid var(--line);font:inherit;color:inherit;text-align:center}.plat span{font-size:38px}.plat:hover{transform:translateY(-2px);border-color:var(--brand)}.plat.big span{font-size:50px}.plat b{font-size:16px}
+.nr-done td{background:rgba(16,185,129,.10)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="إكسير"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icon-180.png"></head>
@@ -511,6 +513,7 @@ const NAV=[
   {r:'classroom',t:'أدوات الحصة',i:'bolt'},
   {r:'parents',t:'التواصل مع أولياء الأمور',i:'link'},
   {r:'reports',t:'التقارير',i:'scale'},
+  {r:'platforms',t:'مدرستي ونور',i:'classes'},
   {sec:'ملف الإنجاز'},
   {r:'portfolio',t:'شواهد الأداء الوظيفي',i:'note'},
   {sec:'التنظيم'},
@@ -531,11 +534,13 @@ function shell(){
        <h1 id="pageTitle"></h1>
        <div class="search"><input id="q" placeholder="ابحث عن طالب، درس، ملف، اختبار…" autocomplete="off">${svgI.search}<kbd>Ctrl K</kbd><div class="results glass" id="qres"></div></div>
        <div class="savestate" id="savestate"><i></i><span>كل التغييرات محفوظة</span></div>
+       <button class="iconbtn" id="platBtn" title="مدرستي ونور" style="font-size:19px">🌐</button>
        <button class="iconbtn" id="themeBtn" title="الوضع الليلي / النهاري">${theme==='dark'?svgI.sun:svgI.moon}</button>
        <button class="iconbtn" id="lockBtn" title="قفل">${svgI.lock}</button>
      </header>
      <section id="view"></section>
    </main></div>`;
+  $('#platBtn').onclick=platMenu;
   $('#themeBtn').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;LS.setItem('eksir-theme',t);$('#themeBtn').innerHTML=t==='dark'?svgI.sun:svgI.moon};
   $('#lockBtn').onclick=()=>lock();
   $('#menuBtn').onclick=e=>{e.stopPropagation();$('#sidebar').classList.toggle('open')};
@@ -1158,7 +1163,7 @@ PAGES.assessment={title:id=>S.assessments.find(a=>a.id===id)?.title||'أداة �
   const st=Stats.studentsOf(a.classId).sort((x,y)=>x.name.localeCompare(y.name,'ar'));
   const summary=()=>{const avg=Stats.avg(s=>s.assessmentId===id);const sc=S.scores.filter(s=>s.assessmentId===id&&s.score!==''&&s.score!=null);const below=sc.filter(s=>Stats.scorePct(s)<60).length;
     return `<span class="pill info">المرصود ${fmtNum(sc.length)} / ${fmtNum(st.length)}</span> <span class="pill ${avg==null?'info':avg<60?'warn':'good'}">المتوسط ${fmtPct(avg)}</span> <span class="pill ${below?'bad':'good'}">دون ٦٠٪: ${fmtNum(below)}</span>`};
-  v.innerHTML=`<div class="toolbar"><a href="#/grades" class="btn btn-ghost btn-sm">→ التقويم والدرجات</a><div class="grow"></div><button class="btn btn-ghost btn-sm" id="edit">${svgI.edit} تعديل</button><button class="btn btn-danger btn-sm" id="del">${svgI.trash} حذف</button></div>
+  v.innerHTML=`<div class="toolbar"><a href="#/grades" class="btn btn-ghost btn-sm">→ التقويم والدرجات</a><div class="grow"></div><button class="btn btn-primary btn-sm" id="noorb">📗 رصد في نور${a.noorAll?' ✔':''}</button><button class="btn btn-ghost btn-sm" id="edit">${svgI.edit} تعديل</button><button class="btn btn-danger btn-sm" id="del">${svgI.trash} حذف</button></div>
    <div class="glass card"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px"><div class="grow"><b>${esc(Stats.className(a.classId))}</b> · ${ASM[a.type]||''} · الدرجة العظمى ${fmtNum(a.max)}${a.date?' · '+fmtDate(a.date):''}</div><div id="sum">${summary()}</div></div>
    <div class="muted" style="font-size:13px;margin-bottom:8px">اكتب الدرجة وتُحفظ تلقائياً. استخدم Enter للانتقال للطالب التالي.</div>
    ${st.length?`<table class="tbl"><thead><tr><th>#</th><th>الطالب</th><th style="width:140px">الدرجة من ${fmtNum(a.max)}</th><th>النسبة</th></tr></thead><tbody>${st.map((s,i)=>{const sc=S.scores.find(x=>x.id===id+'_'+s.id);const p=sc?Stats.scorePct(sc):null;
@@ -1169,7 +1174,7 @@ PAGES.assessment={title:id=>S.assessments.find(a=>a.id===id)?.title||'أداة �
       const sc=S.scores.find(x=>x.id===rid);const p=sc?Stats.scorePct(sc):null;inp.closest('tr').querySelector('.pc').innerHTML=p==null?'':`<span class="pill ${p<50?'bad':p<60?'warn':'good'}">${fmtPct(p)}</span>`;$('#sum',v).innerHTML=summary()};
     inp.addEventListener('input',()=>{clearTimeout(t);saving(true);t=setTimeout(commit,500)});inp.addEventListener('blur',()=>{clearTimeout(t);commit()});
     inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();(all[i+1]||all[0]).focus();all[i+1]&&all[i+1].select()}})});
-  $('#edit',v).onclick=()=>assessmentForm(a);
+  $('#noorb',v).onclick=()=>noorEntry(a);$('#edit',v).onclick=()=>assessmentForm(a);
   $('#del',v).onclick=async()=>{if(!await confirmBox('حذف أداة التقويم',`سيتم حذف «${esc(a.title)}» وجميع درجاتها المرصودة.`))return;await remove('scores',S.scores.filter(s=>s.assessmentId===id).map(s=>s.id));await remove('events',S.events.filter(e=>e.assessmentId===id).map(e=>e.id));await remove('assessments',id);toast('تم الحذف');nav('#/grades')};
 }};
 
@@ -2263,7 +2268,7 @@ PAGES.preps={title:'تحضير الدروس',render(v){const crs=SS.getItem('eks
 PAGES.prep={title:id=>'تحضير: '+(S.topics.find(t=>t.id===id)?.title||''),render(v,tid){const t=S.topics.find(x=>x.id===tid);if(!t){v.innerHTML=emptyState('book','الدرس غير موجود','');return}
   const c=S.courses.find(x=>x.id===t.courseId);const ex=S.preps.find(x=>x.id==='prep_'+tid);const p=ex?{...ex}:{id:'prep_'+tid,topicId:tid,courseId:t.courseId,exec:[],created:Date.now()};
   const labs=labxOfTopic(t);
-  v.innerHTML=`<div class="toolbar"><a href="#/topic/${tid}" class="btn btn-ghost btn-sm">→ ${esc(t.title)}</a><a href="#/preps" class="btn btn-ghost btn-sm">كل التحضير</a><span class="muted" id="ps" style="font-size:12px"></span><div class="grow"></div><button class="btn btn-ghost" id="pr">🖨️ طباعة التحضير</button><button class="btn btn-primary" id="ev">📁 شاهد في ملف الإنجاز</button></div>
+  v.innerHTML=`<div class="toolbar"><a href="#/topic/${tid}" class="btn btn-ghost btn-sm">→ ${esc(t.title)}</a><a href="#/preps" class="btn btn-ghost btn-sm">كل التحضير</a><span class="muted" id="ps" style="font-size:12px"></span><div class="grow"></div><button class="btn btn-ghost" id="pr">🖨️ طباعة التحضير</button><button class="btn btn-ghost" id="mad">🏫 نسخ لمدرستي</button><button class="btn btn-primary" id="ev">📁 شاهد في ملف الإنجاز</button></div>
    <div class="glass card" style="margin-bottom:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div class="float">${ico(topicIcon(t),60)}</div><div style="flex:1;min-width:220px"><div class="muted" style="font-size:13px">${esc(c?.name||'')} · الدرس <bdi dir="ltr">${esc(t.code||'')}</bdi></div><div style="font-size:22px;font-weight:800">تحضير: ${esc(t.title)}</div></div>
     <div class="field" style="min-width:230px;margin:0"><label>الاستراتيجية</label><input class="input" id="strategy" list="stl2" value="${esc(p.strategy||'')}" placeholder="اختر من البنك"><datalist id="stl2">${STRATEGIES.map(s=>`<option value="${esc(s)}">`).join('')}</datalist></div><div class="field" style="width:120px;margin:0"><label>الزمن (دقيقة)</label><input class="input" type="number" id="dur" value="${esc(p.dur||45)}"></div></div>
    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px">${PREP_F.map(([k,l,ph])=>`<div class="glass card"><h3 style="font-size:15px">${l}</h3><textarea class="input" data-k="${k}" style="min-height:${k==='steps'?160:90}px" placeholder="${esc(ph)}">${esc(p[k]||'')}</textarea></div>`).join('')}</div>
@@ -2276,6 +2281,7 @@ PAGES.prep={title:id=>'تحضير: '+(S.topics.find(t=>t.id===id)?.title||''),re
     $$('[data-dx]',v).forEach(b=>b.onclick=async()=>{p.exec.splice(+b.dataset.dx,1);await persist();drawEx()})};drawEx();
   $('#exa',v).onclick=async()=>{const cid=$('#exc',v).value;if(!cid)return toast('أنشئ فصلاً أولاً','bad');p.exec=[...(p.exec||[]),{classId:cid,date:$('#exd',v).value||today()}];await persist();if(!t.done)await save('topics',{...t,done:$('#exd',v).value||today()});drawEx();toast('سُجّل التنفيذ وعُلّم الدرس «تم شرحه»')};
   $('#pr',v).onclick=async()=>{clearTimeout(tm);await persist();printPrep(t,p)};
+  $('#mad',v).onclick=async()=>{clearTimeout(tm);await persist();prepToPlatform(t,p)};
   $('#ev',v).onclick=async()=>{clearTimeout(tm);await persist();const lx=(p.exec||[]).slice(-1)[0];evEdit({type:'lesson',el:'plan',topicId:tid,classId:lx?.classId,date:lx?.date||today(),strategy:p.strategy||'',title:`تحضير وتنفيذ درس «${t.title}»`,goal:p.obj||'',steps:[p.warm&&'التهيئة: '+p.warm,p.steps].filter(Boolean).join('\n'),result:p.refl||'',ind:[0,1]})};
 }};
 function printPrep(t,p){const I=pfInfo();const c=S.courses.find(x=>x.id===t.courseId);const ch=S.chapters.find(x=>x.id===t.chapterId);const nl=s=>esc(s||'').replace(/\n/g,'<br>');
@@ -2332,6 +2338,52 @@ function printReport(cid,R,rg,per){printHTML('تقرير '+Stats.className(cid),
 function printAllClasses(rg,per){const rows=S.classes.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')).map(c=>({c,R:classReport(c.id,rg)}));
   printHTML('ملخص الشعب',`${PF_CSS}${pfHead()}<div class="pft"><h1>ملخص متابعة جميع الشعب</h1><div>${per==='all'?'الفصل الدراسي كاملاً':`من ${fmtDate(rg[0])} إلى ${fmtDate(rg[1])}`}</div></div>
   <table><tr><th>الشعبة</th><th>الطلاب</th><th>الحضور</th><th>المتوسط</th><th>دون ٦٠٪</th><th>خطط نشطة</th><th>تواصل</th></tr>${rows.map(({c,R})=>`<tr><td>${esc(c.name)}</td><td>${fmtNum(R.st.length)}</td><td>${R.att.length?fmtPct((R.c.present+R.c.late)/R.att.length*100):'—'}</td><td>${fmtPct(R.avgAll)}</td><td>${fmtNum(R.bands[4].n)}</td><td>${fmtNum(R.plans.act)}</td><td>${fmtNum(R.cont.length)}</td></tr>`).join('')}</table>${pfSig()}`,{landscape:true})}
+
+/* ================= مدرستي ونور: دخول سريع + نسخ جاهز للرصد والتحضير ================= */
+const PLATFORMS=[{k:'madrasati',t:'منصة مدرستي',e:'🏫',u:'https://schools.madrasati.sa/',d:'الدروس والواجبات والاختبارات والتحضير'},{k:'noor',t:'نظام نور',e:'📗',u:'https://noor.moe.gov.sa/Noor/login.aspx',d:'رصد الدرجات والحضور وبيانات الطلاب'},{k:'ien',t:'منصة عين',e:'📺',u:'https://ien.edu.sa/',d:'دروس ومصادر المناهج'}];
+const openPlat=k=>{const p=PLATFORMS.find(x=>x.k===k);if(p)window.open(p.u,'_blank','noopener')};
+async function copyText(t,msg='تم النسخ'){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.append(ta);ta.select();try{document.execCommand('copy');toast(msg)}catch(e2){toast('تعذّر النسخ','bad')}ta.remove()}}
+function platMenu(){modal(`<h2>🌐 المنصات التعليمية</h2><div class="muted" style="font-size:13px;margin-bottom:10px">تنفتح في تبويب جديد، وتسجّل دخولك فيها بنفسك (نفاذ). المتصفح يحفظ دخولك بعد أول مرة.</div>
+  <div class="plat-grid">${PLATFORMS.map(p=>`<button class="glass plat" data-p="${p.k}"><span>${p.e}</span><b>${p.t}</b><small class="muted">${p.d}</small></button>`).join('')}</div>
+  <div class="actions"><a class="btn btn-ghost" href="#/platforms">مساعد الرصد والتحضير</a><button class="btn btn-ghost" data-close>إغلاق</button></div>`,(o,close)=>{$$('[data-p]',o).forEach(b=>b.onclick=()=>{openPlat(b.dataset.p);close()})})}
+/* مساعد رصد الدرجات في نور: نفس ترتيب الأسماء، نسخ عمود الدرجات، وتعليم ما تم رصده */
+function noorEntry(a){const st=Stats.studentsOf(a.classId).sort((x,y)=>x.name.localeCompare(y.name,'ar'));a.noor=a.noor||{};
+  const sc=s=>{const r=S.scores.find(x=>x.id===a.id+'_'+s.id);return r&&r.score!==''&&r.score!=null?r.score:''};
+  modal(`<h2>📗 رصد «${esc(a.title)}» في نور</h2><div class="muted" style="font-size:13px;margin-bottom:8px">١) افتح نور وروح لشاشة رصد الدرجات لنفس الفصل. ٢) الأسماء هنا بنفس الترتيب الأبجدي، اكتب الدرجة أو انسخ العمود. ٣) علّم ✔ على من رصدته عشان ما يفوتك أحد.</div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="btn btn-primary btn-sm" id="on">📗 فتح نور</button><button class="btn btn-ghost btn-sm" id="c1">📋 نسخ عمود الدرجات</button><button class="btn btn-ghost btn-sm" id="c2">📋 نسخ الأسماء مع الدرجات</button><button class="btn btn-ghost btn-sm" id="csv">⬇️ ملف Excel</button><span class="grow"></span><span class="pill info" id="prog"></span></div>
+   <div style="max-height:52vh;overflow:auto"><table class="tbl"><thead><tr><th>✔</th><th>#</th><th>الطالب</th><th>رقم الهوية</th><th>الدرجة من ${fmtNum(a.max)}</th></tr></thead><tbody>${st.map((s,i)=>`<tr class="${a.noor[s.id]?'nr-done':''}"><td><input type="checkbox" data-n="${s.id}" ${a.noor[s.id]?'checked':''} style="width:18px;height:18px"></td><td class="muted">${fmtNum(i+1)}</td><td>${esc(s.name)}</td><td dir="ltr" class="muted" style="text-align:right">${esc(s.number||'')}</td><td><b class="cpy" data-v="${sc(s)}" title="اضغط للنسخ" style="cursor:pointer">${sc(s)===''?'<span class="muted">—</span>':fmtNum(sc(s),2)}</b></td></tr>`).join('')}</tbody></table></div>
+   <div class="actions"><button class="btn btn-ghost" id="all">✔ رصدت الكل</button><button class="btn btn-ghost" data-close>إغلاق</button></div>`,(o,close)=>{
+    $('.modal',o).style.width='min(820px,100%)';const prog=()=>{const n=st.filter(s=>a.noor[s.id]).length;$('#prog',o).textContent=`رُصد ${fmtNum(n)} من ${fmtNum(st.length)}`};prog();
+    const persist=async()=>{await save('assessments',{...S.assessments.find(x=>x.id===a.id),noor:a.noor,noorAll:st.every(s=>a.noor[s.id])})};
+    $$('[data-n]',o).forEach(c=>c.onchange=async()=>{if(c.checked)a.noor[c.dataset.n]=today();else delete a.noor[c.dataset.n];c.closest('tr').classList.toggle('nr-done',c.checked);prog();await persist()});
+    $('#all',o).onclick=async()=>{st.forEach(s=>a.noor[s.id]=a.noor[s.id]||today());$$('[data-n]',o).forEach(c=>{c.checked=true;c.closest('tr').classList.add('nr-done')});prog();await persist();toast('عُلّم الكل كمرصود في نور')};
+    $('#on',o).onclick=()=>openPlat('noor');
+    $('#c1',o).onclick=()=>copyText(st.map(s=>sc(s)).join('\n'),'نُسخ عمود الدرجات بنفس ترتيب الأسماء');
+    $('#c2',o).onclick=()=>copyText(st.map(s=>`${s.name}\t${s.number||''}\t${sc(s)}`).join('\n'),'نُسخت الأسماء والدرجات');
+    $$('.cpy',o).forEach(b=>b.onclick=()=>{if(b.dataset.v!=='')copyText(b.dataset.v,'نُسخت الدرجة '+b.dataset.v)});
+    $('#csv',o).onclick=()=>{const rows=[['م','اسم الطالب','رقم الهوية','الدرجة','الدرجة العظمى'],...st.map((s,i)=>[i+1,s.name,s.number?'="'+s.number+'"':'',sc(s),a.max])];
+      const blob=new Blob(['﻿'+rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});const fn=`${a.title} - ${Stats.className(a.classId)}.csv`.replace(/[\\/:*?"<>|]/g,'-');
+      if(ART){window.claude.use('downloads').then(d=>d.save({filename:fn,data:blob})).catch(()=>toast('لم يتم الحفظ','bad'));return}
+      const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download=fn;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('نُزّل الملف')}})}
+/* نسخ التحضير لحقول مدرستي */
+function prepToPlatform(t,p){const fields=[['عنوان الدرس',t.title],['الاستراتيجية',p.strategy],...PREP_F.map(([k,l])=>[l,p[k]])].filter(([,v])=>v&&String(v).trim());
+  modal(`<h2>🏫 نسخ التحضير إلى مدرستي</h2><div class="muted" style="font-size:13px;margin-bottom:8px">افتح مدرستي على شاشة تحضير الدرس، وانسخ كل حقل والصقه في مكانه (Ctrl+V).</div>
+   ${fields.length?`<div class="list">${fields.map(([l,v],i)=>`<div class="li" style="align-items:flex-start"><div style="flex:1;min-width:0"><b style="font-size:13px">${esc(l)}</b><div style="font-size:13px;white-space:pre-wrap;max-height:70px;overflow:hidden">${esc(v)}</div></div><button class="btn btn-ghost btn-sm" data-c="${i}">📋 نسخ</button></div>`).join('')}</div>`:emptyState('note','التحضير فارغ','اكتب التحضير أولاً')}
+   <div class="actions"><button class="btn btn-primary" id="om">🏫 فتح مدرستي</button>${fields.length?'<button class="btn btn-ghost" id="ca">📋 نسخ الكل كنص واحد</button>':''}<button class="btn btn-ghost" data-close>إغلاق</button></div>`,(o)=>{
+    $('.modal',o).style.width='min(760px,100%)';$$('[data-c]',o).forEach(b=>b.onclick=()=>{copyText(fields[+b.dataset.c][1],'نُسخ: '+fields[+b.dataset.c][0]);b.textContent='✔ نُسخ'});
+    $('#om',o).onclick=()=>openPlat('madrasati');if($('#ca',o))$('#ca',o).onclick=()=>copyText(fields.map(([l,v])=>`${l}:\n${v}`).join('\n\n'),'نُسخ التحضير كاملاً')})}
+PAGES.platforms={title:'مدرستي ونور',render(v){
+  const asm=S.assessments.slice().sort((x,y)=>(y.date||'').localeCompare(x.date||''));const cnt=a=>S.scores.filter(s=>s.assessmentId===a.id&&s.score!==''&&s.score!=null).length;
+  v.innerHTML=`<div class="plat-grid" style="margin-bottom:16px">${PLATFORMS.map(p=>`<button class="glass plat big" data-p="${p.k}"><span>${p.e}</span><b>${p.t}</b><small class="muted">${p.d}</small><small style="color:var(--brand)">فتح ←</small></button>`).join('')}</div>
+   <div class="grid row2"><div class="glass card"><h3>📗 رصد الدرجات في نور</h3><div class="muted" style="font-size:13px;margin-bottom:8px">اختر أداة التقويم: تطلع لك الأسماء بنفس ترتيب نور مع الدرجات، وتعلّم ما رصدته.</div>
+     ${asm.length?`<div class="list">${asm.map(a=>{const n=Object.keys(a.noor||{}).length,m=Stats.studentsOf(a.classId).length;return `<div class="li" data-a="${a.id}" style="cursor:pointer"><div style="flex:1;min-width:0"><div style="font-weight:600">${esc(a.title)}</div><div class="muted" style="font-size:12px">${esc(Stats.className(a.classId))} · ${a.date?fmtDate(a.date):''} · مرصود في التطبيق ${fmtNum(cnt(a))}</div></div>${a.noorAll?'<span class="pill good">✔ رُصد في نور</span>':n?`<span class="pill warn">نور: ${fmtNum(n)} من ${fmtNum(m)}</span>`:'<span class="pill">لم يُرصد في نور</span>'}</div>`}).join('')}</div>`:emptyState('grades','لا توجد أدوات تقويم','','<a class="btn btn-primary" href="#/grades">التقويم والدرجات</a>')}</div>
+    <div class="glass card"><h3>🏫 التحضير في مدرستي</h3><div class="muted" style="font-size:13px;margin-bottom:8px">حضّر الدرس في إكسير مرة وحدة، ثم انسخ حقوله لمدرستي بضغطة.</div>
+     ${S.preps.length?`<div class="list">${S.preps.slice().sort((x,y)=>(y.updated||0)-(x.updated||0)).map(p=>{const t=S.topics.find(x=>x.id===p.topicId);return t?`<div class="li"><div style="flex:1"><a href="#/prep/${t.id}" style="color:inherit;font-weight:600">${esc(t.title)}</a><div class="muted" style="font-size:12px">${esc(p.strategy||'')}</div></div><button class="btn btn-ghost btn-sm" data-pp="${p.id}">🏫 نسخ لمدرستي</button></div>`:''}).join('')}</div>`:emptyState('file','لا يوجد تحضير بعد','','<a class="btn btn-primary" href="#/preps">تحضير الدروس</a>')}
+     <div class="muted" style="font-size:12px;margin-top:12px">ملاحظة: مدرستي ونور لا يسمحان بفتحهما داخل تطبيق آخر ولا بالرصد الآلي، ويتطلبان دخولك بنفاذ؛ لذلك يفتحان في تبويب مستقل وتنقل البيانات بالنسخ.</div></div></div>`;
+  $$('[data-p]',v).forEach(b=>b.onclick=()=>openPlat(b.dataset.p));
+  $$('[data-a]',v).forEach(r=>r.onclick=()=>noorEntry(S.assessments.find(a=>a.id===r.dataset.a)));
+  $$('[data-pp]',v).forEach(b=>b.onclick=()=>{const p=S.preps.find(x=>x.id===b.dataset.pp);prepToPlatform(S.topics.find(t=>t.id===p.topicId),p)});
+}};
 
 (async function boot(){
   document.documentElement.dataset.theme=LS.getItem('eksir-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
