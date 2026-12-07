@@ -284,6 +284,8 @@ svg.barcode{max-width:100%;height:auto}
 @media (max-width:1000px){#bgrid{grid-template-columns:1fr!important}}
 .plat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.plat{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px;border-radius:18px;cursor:pointer;border:1px solid var(--line);font:inherit;color:inherit;text-align:center}.plat span{font-size:38px}.plat:hover{transform:translateY(-2px);border-color:var(--brand)}.plat.big span{font-size:50px}.plat b{font-size:16px}
 .nr-done td{background:rgba(16,185,129,.10)}
+.arcam{position:fixed;inset:0;z-index:9999;background:#000}.arcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.arcam.nocam{background:radial-gradient(circle,#1e293b,#020617)}.arcam .arstage{position:absolute;inset:0}.arcam .arstage canvas{width:100%;height:100%}
+.arcam .arbar{position:absolute;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;padding:10px 14px;border-radius:16px;flex-wrap:wrap}.arcam .armsg{position:absolute;top:20px;left:20px;right:20px;text-align:center;color:#fff;font-size:15px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="إكسير"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icon-180.png"></head>
@@ -502,6 +504,7 @@ const NAV=[
   {r:'lab',t:'المختبر التفاعلي',i:'atom'},
   {r:'experiments',t:'بطاقات التجارب',i:'beaker'},
   {r:'preps',t:'تحضير الدروس',i:'file'},
+  {r:'pacing',t:'خطة توزيع المنهج',i:'calendar'},
   {r:'bank',t:'بنك الأسئلة والاختبارات',i:'light'},
   {sec:'الطلاب والفصول'},
   {r:'classes',t:'الفصول الدراسية',i:'classes'},
@@ -1636,11 +1639,12 @@ function labAtom(v,z){z=Math.max(1,Math.min(118,z));
 function labMol(v,id){const m=MOLS[id];
   v.innerHTML=labBack()+`<div class="molbar">${Object.entries(MOLS).map(([k,x])=>`<a href="#/lab/mol/${k}" class="molchip ${k===id?'on':''}"><b dir="ltr">${x.f}</b><span>${x.name}</span></a>`).join('')}</div>
    <div class="grid row2" style="margin-top:12px"><div class="glass card"><div class="toolbar" style="margin-bottom:8px"><b style="font-size:18px">${m.name} <span dir="ltr">${m.f}</span></b><div class="grow"></div><button class="btn btn-ghost btn-sm" id="lbl">إظهار/إخفاء الرموز</button><button class="btn btn-ghost btn-sm" id="spin">⟳ دوران</button><button class="btn btn-ghost btn-sm" id="reset">إعادة الضبط</button></div><div class="stage" id="stage"></div>
-    <div class="muted" style="font-size:12px">اسحب للتدوير · عجلة الماوس أو إصبعين للتكبير. الألوان حسب نظام CPK المعتمد.</div></div>
+    <div class="muted" style="font-size:12px">اسحب للتدوير · عجلة الماوس أو إصبعين للتكبير. الألوان حسب نظام CPK المعتمد.</div><div id="arb" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"></div></div>
     <div class="glass card"><h3>${ico('molecule',28)} خصائص الجزيء</h3><table class="tbl"><tbody><tr><td class="muted">الشكل الهندسي</td><td><b>${m.shape}</b></td></tr><tr><td class="muted">زاوية الرابطة</td><td dir="ltr" style="text-align:right">${m.angle}</td></tr><tr><td class="muted">القطبية</td><td>${m.pol}</td></tr><tr><td class="muted">التهجين</td><td dir="ltr" style="text-align:right">${m.hyb}</td></tr><tr><td class="muted">الروابط</td><td>${m.bond}</td></tr></tbody></table>
      <h3 style="margin-top:14px">${ico('book',24)} مرتبط بالدروس</h3><div class="list">${m.lessons.map(l=>{const [c,code]=l.split(':');const t=S.topics.find(x=>x.courseId===c&&x.code===code);return t?`<a class="li" href="#/topic/${t.id}" style="text-decoration:none;color:inherit">${ico(topicIcon(t),24)}<span style="flex:1">${esc(t.title)}</span><span class="muted" style="font-size:12px">${esc(S.courses.find(x=>x.id===c)?.name||'')} · <bdi dir="ltr">${t.code}</bdi></span></a>`:''}).join('')}</div></div></div>
    <div style="margin-top:16px">${SAFETY_NOTE}</div>`;
   const view=new View3D($('#stage',v),{auto:true});window.__view=view;view.scene=molScene(id);view.span=id==='nacl'?6:id==='pcl5'||id==='sf6'||id==='xef4'?5.6:4.4;
+  arButtons($('#arb',v),id);
   $('#spin',v).onclick=()=>view.auto=!view.auto;$('#lbl',v).onclick=()=>view.labels=!view.labels;$('#reset',v).onclick=()=>{view.yaw=.6;view.pitch=-.35;view.zoom=1}}
 function labSims(v){const list=[];S.topics.forEach(t=>(t.links||[]).forEach((l,i)=>{if(l.kind==='sim')list.push({t,l})}));
   const by={};list.forEach(x=>{const k=x.l.url;(by[k]=by[k]||{l:x.l,ts:[]}).ts.push(x.t)});
@@ -1668,7 +1672,7 @@ function renderAuth(mode,msg){
       else{const auth=await DB.get('meta','auth');const h=await hashPw(d.pw,auth.salt);if(h.hash!==auth.hash){$('#err').textContent='كلمة المرور غير صحيحة';f.pw.value='';f.pw.focus();return}}
       await enter()}finally{btn.disabled=false;btn.textContent=mode==='setup'?'إنشاء حسابي والبدء':'دخول'}};
 }
-async function enter(){unlocked=true;SS.setItem('eksir-u','1');await seedCurriculum();await seedResources();await seedLocalPpt();await seedLocalLib();await fixResourceLinks();await seedQBank();await loadAll();shell();resetIdle();route()}
+async function enter(){unlocked=true;SS.setItem('eksir-u','1');await seedCurriculum();await seedResources();await seedLocalPpt();await seedLocalLib();await fixResourceLinks();await seedQBank();await loadAll();shell();resetIdle();route();pacingNotify()}
 
 /* ================= التشغيل ================= */
 /* ================= ملف الإنجاز: سجل توثيق شواهد الأداء الوظيفي ================= */
@@ -2211,12 +2215,13 @@ PAGES.quiz={title:id=>S.quizzes.find(z=>z.id===id)?.title||'اختبار',render
   const z=S.quizzes.find(x=>x.id===id);if(!z){v.innerHTML=emptyState('grades','الاختبار غير موجود','','<a class="btn btn-ghost" href="#/bank">بنك الأسئلة</a>');return}
   tab=tab||SS.getItem('eksir-qt')||'mark';const qs=z.qids.map(i=>S.questions.find(q=>q.id===i)).filter(Boolean);
   v.innerHTML=`<div class="toolbar"><a href="#/bank" class="btn btn-ghost btn-sm">→ بنك الأسئلة</a><span class="muted" style="font-size:13px">${esc(Stats.className(z.classId))} · ${fmtDate(z.date)} · ${fmtNum(qs.length)} سؤال</span>
-    <div class="seg ctabs">${[['mark','✍️ رصد الإجابات'],['show','📽️ عرض في الحصة'],['an','📊 تحليل النتائج']].map(([k,t])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${t}</button>`).join('')}</div><span class="grow"></span>
-    <button class="btn btn-ghost btn-sm" id="pp">🖨️ ورقة الاختبار</button><button class="btn btn-ghost btn-sm" id="pk">🔑 نموذج الإجابة</button>${z.assessmentId&&S.assessments.some(a=>a.id===z.assessmentId)?`<a class="btn btn-ghost btn-sm" href="#/assessment/${z.assessmentId}">📊 في الدرجات</a>`:''}<button class="btn btn-danger btn-sm" id="del">${svgI.trash}</button></div><div id="qv"></div>`;
+    <div class="seg ctabs">${[['mark','✍️ رصد الإجابات'],['scan','📷 تصحيح بالكاميرا'],['show','📽️ عرض في الحصة'],['an','📊 تحليل النتائج']].map(([k,t])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${t}</button>`).join('')}</div><span class="grow"></span>
+    <button class="btn btn-ghost btn-sm" id="pp">🖨️ طباعة ونماذج${z.nv>1?` (${fmtNum(z.nv)})`:''}</button>${z.assessmentId&&S.assessments.some(a=>a.id===z.assessmentId)?`<a class="btn btn-ghost btn-sm" href="#/assessment/${z.assessmentId}">📊 في الدرجات</a>`:''}<button class="btn btn-danger btn-sm" id="del">${svgI.trash}</button></div><div id="qv"></div>`;
   $$('[data-tab]',v).forEach(b=>b.onclick=()=>{SS.setItem('eksir-qt',b.dataset.tab);nav(`#/quiz/${id}/${b.dataset.tab}`)});
-  $('#pp',v).onclick=()=>printQuiz(z,false);$('#pk',v).onclick=()=>printQuiz(z,true);
+  $('#pp',v).onclick=()=>quizPrintMenu(z);
   $('#del',v).onclick=async()=>{if(await confirmBox('حذف الاختبار','سيُحذف الاختبار ورصد إجاباته. الأسئلة تبقى في البنك، وعمود الدرجات يبقى في «التقويم والدرجات».','حذف الاختبار')){await remove('quizzes',z.id);toast('حُذف الاختبار');nav('#/bank')}};
   const qv=$('#qv',v);
+  if(tab==='scan'){quizScanTab(z,qv);return}
   if(tab==='show'){let i=0,rev=false;const draw=()=>{const q=qs[i];if(!q){qv.innerHTML=emptyState('note','لا أسئلة','');return}
       qv.innerHTML=`<div class="glass card qshow"><div class="muted">السؤال ${fmtNum(i+1)} من ${fmtNum(qs.length)} · ${QT[q.type]}</div><div class="qs-t" style="white-space:pre-line">${esc(q.text)}</div>
        ${q.type==='mcq'?`<div class="qs-ch">${q.ch.map((c,j)=>`<div class="qs-c ${rev&&j===q.ans?'ok':''}"><b>${AR_L[j]}</b> ${esc(c)}</div>`).join('')}</div>`:q.type==='tf'?`<div class="qs-ch"><div class="qs-c ${rev&&q.ans?'ok':''}"><b>✔</b> صواب</div><div class="qs-c ${rev&&!q.ans?'ok':''}"><b>✖</b> خطأ</div></div>`:`${rev?`<div class="qs-c ok" style="margin-top:14px">${esc(q.ans)}</div>`:''}`}
@@ -2582,6 +2587,253 @@ function perSettings(){const c=perCfg();
       for(const k of Object.keys(periods))if(periods[k].from&&periods[k].to&&periods[k].from>periods[k].to)return toast(`تاريخ البداية بعد النهاية في «${periods[k].t}»`,'bad');
       const w={};Object.keys(PER_COMP).forEach(k=>w[k]=Math.max(0,Number(d['w_'+k])||0));if(!Object.values(w).some(x=>x>0))return toast('لازم وزن واحد على الأقل أكبر من صفر','bad');
       await perSave({periods,w,tMax:Number(d.tMax)||40,wMax:Number(d.wMax)||20,round:Number(d.round),mkFull:Number(d.mkFull)||10});close();toast('حُفظت الإعدادات');route()}})}
+
+/* ================= نماذج الاختبار (أ، ب، ج، د) + ورقة إجابة تُصحَّح بالكاميرا ================= */
+const VER_L=['أ','ب','ج','د'];
+function seedRng(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+  return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;let t=(h>>>0)+0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+function seededShuffle(arr,rnd){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const quizQs=z=>z.qids.map(i=>S.questions.find(q=>q.id===i)).filter(Boolean);
+/* يبني النماذج مرة واحدة ويحفظها حتى تبقى الأوراق المطبوعة ثابتة */
+function quizVersions(z,n){const qs=quizQs(z);const ids=qs.map(q=>q.id);z.vers=(z.vers||[]).filter(v=>v.order.length===ids.length&&v.order.every(id=>ids.includes(id)));
+  if(!z.vers.length)z.vers=[{order:ids,perm:Object.fromEntries(qs.filter(q=>q.type==='mcq').map(q=>[q.id,q.ch.map((_,i)=>i)]))}];
+  for(let vi=z.vers.length;vi<n;vi++){const rnd=seedRng(z.id+':'+vi+':'+ids.join(','));
+    z.vers.push({order:seededShuffle(ids,rnd),perm:Object.fromEntries(qs.filter(q=>q.type==='mcq').map(q=>[q.id,seededShuffle(q.ch.map((_,i)=>i),rnd)]))})}
+  return z.vers.slice(0,n)}
+function verQs(z,vi){const v=(z.vers||[])[vi];const qs=quizQs(z);if(!v)return qs.map(q=>({q,perm:q.type==='mcq'?q.ch.map((_,i)=>i):null}));
+  return v.order.map(id=>qs.find(q=>q.id===id)).filter(Boolean).map(q=>({q,perm:q.type==='mcq'?(v.perm[q.id]&&v.perm[q.id].length===q.ch.length?v.perm[q.id]:q.ch.map((_,i)=>i)):null}))}
+function quizPaperHTML(z,vi,key,s,nv){const I=pfInfo();const items=verQs(z,vi);const total=items.reduce((a,x)=>a+x.q.pts,0);
+  return `<div style="break-after:page"><div class="hd"><div><h1>${esc(z.title)}${key?' — نموذج الإجابة':''}</h1><div class="muted">${esc(I.school)} · ${esc(Stats.className(z.classId))} · ${fmtDate(z.date)}</div></div>
+   <div style="text-align:left">${nv>1?`<div style="font-size:18px;font-weight:800;border:2px solid #0f9b8e;border-radius:8px;padding:2px 10px;display:inline-block">النموذج ${VER_L[vi]}</div><br>`:''}<span class="muted">${key?'':`اسم الطالب: ${s?`<b>${esc(s.name)}</b>`:'........................'}<br>`}الدرجة: ${key?fmtNum(total,1):'........ / '+fmtNum(total,1)}</span></div></div>
+   ${items.map(({q,perm},i)=>{const ansPos=q.type==='mcq'?perm.indexOf(q.ans):-1;return `<div style="break-inside:avoid;margin-bottom:12px"><b style="white-space:pre-line">${fmtNum(i+1)}. ${esc(q.text)}</b> <span class="muted">(${fmtNum(q.pts,1)})</span>${q.type==='tf'?` <span style="margin-inline-start:10px">( &nbsp;&nbsp; )</span>`:''}
+    ${q.type==='mcq'?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin-top:4px;padding-inline-start:16px">${perm.map((oi,j)=>`<div>${key&&j===ansPos?'<b style="color:#0f6d64">✔ ':''}${AR_L[j]}) ${esc(q.ch[oi])}${key&&j===ansPos?'</b>':''}</div>`).join('')}</div>`:q.type==='short'?`<div style="margin-top:6px">${key?`<b style="color:#0f6d64">${esc(q.ans)}</b>`:'..........................................................................................'}</div>`:key?`<b style="color:#0f6d64">${q.ans?'صواب':'خطأ'}</b>`:''}</div>`}).join('')}
+   ${key?`<div style="margin-top:14px;border-top:1px dashed #9fb4c0;padding-top:8px"><b>مفتاح سريع${nv>1?' للنموذج '+VER_L[vi]:''}:</b> ${items.map(({q,perm},i)=>`${fmtNum(i+1)}-${q.type==='mcq'?AR_L[perm.indexOf(q.ans)]:q.type==='tf'?(q.ans?'ص':'خ'):'✎'}`).join(' &nbsp; ')}</div>`:''}
+   <div class="muted" style="margin-top:20px">معلم المادة: ${esc(I.teacher)}</div></div>`}
+/* ---------- هندسة ورقة الإجابة (مم) ---------- */
+const OMR={W:180,H:262,mk:8,rows:20,cols:3,y0:68,rowH:9.4,bub:6,bx:9,idY:48,idX0:30,idDx:8,idSz:5,bits:12};
+OMR.mkC=[[4,4],[176,4],[4,258],[176,258]];
+OMR.colR=c=>172-c*57;
+OMR.qPos=i=>{const c=Math.floor(i/OMR.rows),r=i%OMR.rows;return{x:OMR.colR(c),y:OMR.y0+r*OMR.rowH}};
+OMR.bubX=(x,j)=>x-14-j*OMR.bx;
+OMR.idPos=b=>({x:OMR.idX0+b*OMR.idDx,y:OMR.idY});
+const omrNb=q=>q.type==='mcq'?q.ch.length:2;
+function omrCode(idx,ver){const ck=(idx+ver*3+1)%4;const bits=[];for(let b=0;b<8;b++)bits.push(idx>>b&1);bits.push(ver&1,ver>>1&1,ck&1,ck>>1&1);return bits}
+function omrDecode(bits){let idx=0;for(let b=0;b<8;b++)idx|=bits[b]<<b;const ver=bits[8]|bits[9]<<1;const ck=bits[10]|bits[11]<<1;return ck===(idx+ver*3+1)%4?{idx,ver}:null}
+function omrSheetHTML(z,s,idx,vi,nv){const items=verQs(z,vi);const I=pfInfo();const mm=v=>v+'mm';
+  const box=(x,y,w,h,st='')=>`<div style="position:absolute;left:${mm(x)};top:${mm(y)};width:${mm(w)};height:${mm(h)};${st}"></div>`;
+  let h=`<div style="position:relative;width:${mm(OMR.W)};height:${mm(OMR.H)};margin:0 auto;break-after:page;overflow:hidden;font-size:12px">`;
+  OMR.mkC.forEach(([x,y])=>h+=box(x-4,y-4,8,8,'border:4mm solid #000;box-sizing:border-box;background:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact'));
+  h+=`<div style="position:absolute;left:14mm;right:14mm;top:6mm;text-align:center"><div style="font-size:17px;font-weight:800">ورقة الإجابة — ${esc(z.title)}</div><div style="font-size:12px;color:#333;margin-top:2px">${esc(I.school)} · ${esc(Stats.className(z.classId))} · ${fmtDate(z.date)}</div></div>`;
+  h+=`<div style="position:absolute;right:14mm;top:22mm;font-size:15px">الطالب: <b>${esc(s.name)}</b></div>${nv>1?`<div style="position:absolute;left:14mm;top:20mm;font-size:18px;font-weight:800;border:2px solid #000;border-radius:6px;padding:1px 10px">النموذج ${VER_L[vi]}</div>`:''}`;
+  h+=`<div style="position:absolute;right:14mm;top:31mm;font-size:11px;color:#333">ظلّل دائرة واحدة لكل سؤال تظليلاً كاملاً بقلم أسود أو أزرق غامق. لا تكتب على المربعات السوداء ولا قربها.</div>`;
+  const bits=omrCode(idx,vi);bits.forEach((b,i)=>{const p=OMR.idPos(i);h+=box(p.x-OMR.idSz/2,p.y-OMR.idSz/2,OMR.idSz,OMR.idSz,b?'border:2.5mm solid #000;box-sizing:border-box;background:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact':'border:0.2mm solid #ddd;box-sizing:border-box')});
+  h+=`<div style="position:absolute;left:${mm(OMR.idX0+OMR.bits*OMR.idDx)};top:${mm(OMR.idY-2.5)};font-size:9px;color:#777">رمز الورقة — لا تكتب هنا</div>`;
+  h+=`<div style="position:absolute;left:10mm;right:10mm;top:${mm(OMR.y0-8)};border-top:0.3mm solid #999"></div>`;
+  items.forEach(({q},i)=>{const p=OMR.qPos(i);h+=`<div style="position:absolute;left:${mm(p.x-9)};top:${mm(p.y-3)};width:9mm;height:6mm;line-height:6mm;text-align:right;font-weight:700;font-size:13px">${i+1}</div>`;
+    const lab=q.type==='mcq'?AR_L.slice(0,q.ch.length):q.type==='tf'?['ص','خ']:['✔','✖'];
+    lab.forEach((t,j)=>{const x=OMR.bubX(p.x,j);h+=`<div style="position:absolute;left:${mm(x-OMR.bub/2)};top:${mm(p.y-OMR.bub/2)};width:${mm(OMR.bub)};height:${mm(OMR.bub)};border:0.35mm solid #444;border-radius:50%;box-sizing:border-box;text-align:center;line-height:${mm(OMR.bub-0.7)};font-size:9px;color:#aaa">${t}</div>`});
+    if(q.type==='short')h+=`<div style="position:absolute;left:${mm(OMR.bubX(p.x,2)-10)};top:${mm(p.y-2)};font-size:8px;color:#999">للمعلم</div>`});
+  return h+`</div>`}
+function quizPrintMenu(z){const nv0=z.nv||1;
+  modal(`<h2>🖨️ طباعة الاختبار</h2><div class="field"><label>عدد النماذج</label><div class="seg" id="nv">${[1,2,3,4].map(n=>`<button type="button" data-n="${n}" class="${n===nv0?'on':''}">${n===1?'نموذج واحد':fmtNum(n)+' نماذج'}</button>`).join('')}</div>
+   <div class="muted" style="font-size:12px;margin-top:4px">النماذج تختلف في ترتيب الأسئلة وترتيب البدائل، والأسئلة نفسها. يُوزَّع النموذج على الطلاب بالتناوب حسب الترتيب الأبجدي.</div></div>
+   <div class="list">
+    <button class="li" id="p1" style="text-align:right;border:0;background:none;cursor:pointer;font:inherit;color:inherit">📄<div style="flex:1"><b>أوراق الاختبار</b><div class="muted" style="font-size:12px">ورقة لكل نموذج</div></div></button>
+    <button class="li" id="p2" style="text-align:right;border:0;background:none;cursor:pointer;font:inherit;color:inherit">👤<div style="flex:1"><b>أوراق الاختبار بأسماء الطلاب</b><div class="muted" style="font-size:12px">ورقة لكل طالب باسمه ونموذجه</div></div></button>
+    <button class="li" id="p3" style="text-align:right;border:0;background:none;cursor:pointer;font:inherit;color:inherit">🔑<div style="flex:1"><b>نماذج الإجابة</b><div class="muted" style="font-size:12px">مفتاح كامل + مفتاح سريع لكل نموذج</div></div></button>
+    <button class="li" id="p4" style="text-align:right;border:0;background:none;cursor:pointer;font:inherit;color:inherit">🧾<div style="flex:1"><b>أوراق الإجابة للتصحيح بالكاميرا</b><div class="muted" style="font-size:12px">ورقة تظليل لكل طالب (حتى ٦٠ سؤالاً). بعد الاختبار صوّرها من تبويب «📷 تصحيح بالكاميرا»</div></div></button>
+   </div><div class="actions"><button class="btn btn-ghost" data-close>إغلاق</button></div>`,(o,close)=>{let nv=nv0;
+    $$('#nv button',o).forEach(b=>b.onclick=()=>{nv=+b.dataset.n;$$('#nv button',o).forEach(x=>x.classList.toggle('on',x===b))});
+    const prep=async()=>{quizVersions(z,nv);z.nv=nv;const st=Stats.studentsOf(z.classId).sort((a,b)=>a.name.localeCompare(b.name,'ar'));z.vmap=z.vmap||{};
+      st.forEach((s,i)=>{if(z.vmap[s.id]==null||z.vmap[s.id]>=nv)z.vmap[s.id]=i%nv});await save('quizzes',z);return st};
+    $('#p1',o).onclick=async()=>{await prep();printHTML(z.title,Array.from({length:nv},(_,vi)=>quizPaperHTML(z,vi,false,null,nv)).join(''))};
+    $('#p2',o).onclick=async()=>{const st=await prep();if(!st.length)return toast('لا يوجد طلاب في الفصل','bad');printHTML(z.title,st.map(s=>quizPaperHTML(z,z.vmap[s.id],false,s,nv)).join(''))};
+    $('#p3',o).onclick=async()=>{await prep();printHTML(z.title+' — الإجابة',Array.from({length:nv},(_,vi)=>quizPaperHTML(z,vi,true,null,nv)).join(''))};
+    $('#p4',o).onclick=async()=>{const st=await prep();if(!st.length)return toast('لا يوجد طلاب في الفصل','bad');if(quizQs(z).length>60)return toast('ورقة التظليل تتسع لـ ٦٠ سؤالاً فقط','bad');
+      if(st.length>255)return toast('عدد الطلاب كبير','bad');z.sheet={sids:st.map(s=>s.id),at:Date.now()};await save('quizzes',z);
+      printHTML('ورقة الإجابة - '+z.title,st.map((s,i)=>omrSheetHTML(z,s,i,z.vmap[s.id],nv)).join(''))}})}
+/* ---------- قراءة الصورة ---------- */
+function omrHomog(src,dst){const A=[],b=[];for(let i=0;i<4;i++){const [x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}
+  const n=8;for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];[b[c],b[p]]=[b[p],b[c]];
+    for(let r=0;r<n;r++){if(r===c)continue;const f=A[r][c]/A[c][c];for(let k=c;k<n;k++)A[r][k]-=f*A[c][k];b[r]-=f*b[c]}}
+  const h=b.map((v,i)=>v/A[i][i]);return(x,y)=>{const w=h[6]*x+h[7]*y+1;return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w]}}
+async function omrLoad(file){const url=URL.createObjectURL(file);try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('تعذر فتح الصورة'));i.src=url});
+  const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c}finally{setTimeout(()=>URL.revokeObjectURL(url),1000)}}
+function omrRead(cv){const W=cv.width,H=cv.height;const d=cv.getContext('2d').getImageData(0,0,W,H).data;const g=new Uint8Array(W*H);
+  for(let i=0;i<W*H;i++)g[i]=(d[i*4]*299+d[i*4+1]*587+d[i*4+2]*114)/1000;
+  /* عتبة Otsu */
+  const hist=new Array(256).fill(0);g.forEach(v=>hist[v]++);let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,th=128;
+  for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=W*H-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF;const v=wB*wF*(mB-mF)**2;if(v>best){best=v;th=t}}
+  /* عتبة محلية (تتحمل الظل): أغمق من متوسط ما حوله بوضوح */
+  const R=Math.max(8,Math.round(Math.min(W,H)/14));const ii=new Float64Array((W+1)*(H+1));
+  for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){row+=g[y*W+x];ii[(y+1)*(W+1)+x+1]=ii[y*(W+1)+x+1]+row}}
+  const dk=new Uint8Array(W*H);for(let y=0;y<H;y++){const ya=Math.max(0,y-R),yb=Math.min(H,y+R+1);for(let x=0;x<W;x++){const xa=Math.max(0,x-R),xb=Math.min(W,x+R+1);
+    const m=(ii[yb*(W+1)+xb]-ii[ya*(W+1)+xb]-ii[yb*(W+1)+xa]+ii[ya*(W+1)+xa])/((yb-ya)*(xb-xa));const v=g[y*W+x];dk[y*W+x]=(v<m*0.72&&v<Math.max(th+25,m-30))?1:0}}
+  const dark=i=>dk[i]===1;
+  /* المكونات المتصلة */
+  const lab=new Int32Array(W*H);const stack=new Int32Array(W*H);const blobs=[];let id=0;
+  for(let i=0;i<W*H;i++){if(lab[i]||!dark(i))continue;id++;let sp=0;stack[sp++]=i;lab[i]=id;let n=0,sx=0,sy=0,x0=W,x1=0,y0=H,y1=0;
+    while(sp){const p=stack[--sp];const x=p%W,y=(p-x)/W;n++;sx+=x;sy+=y;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      if(x>0&&!lab[p-1]&&dark(p-1)){lab[p-1]=id;stack[sp++]=p-1}if(x<W-1&&!lab[p+1]&&dark(p+1)){lab[p+1]=id;stack[sp++]=p+1}
+      if(y>0&&!lab[p-W]&&dark(p-W)){lab[p-W]=id;stack[sp++]=p-W}if(y<H-1&&!lab[p+W]&&dark(p+W)){lab[p+W]=id;stack[sp++]=p+W}}
+    const bw=x1-x0+1,bh=y1-y0+1;if(n>=40)blobs.push({n,cx:sx/n,cy:sy/n,bw,bh,fill:n/(bw*bh),asp:bw/bh})}
+  const minD=Math.min(W,H);let cand=blobs.filter(b=>b.fill>0.8&&b.asp>0.6&&b.asp<1.65&&b.bw>minD*0.012&&b.bw<minD*0.12);
+  if(cand.length<4)return{err:'لم أجد المربعات السوداء الأربعة في زوايا الورقة. صوّر الورقة كاملة بإضاءة جيدة.'};
+  const mx=Math.max(...cand.map(b=>b.n));cand=cand.filter(b=>b.n>=mx*0.35);if(cand.length<4)return{err:'لم أجد المربعات الأربعة بوضوح. صوّر الورقة كاملة ومن الأعلى.'};
+  const pick=f=>cand.reduce((a,b)=>f(b)>f(a)?b:a);const TL=pick(b=>-(b.cx+b.cy)),BR=pick(b=>b.cx+b.cy),TR=pick(b=>b.cx-b.cy),BL=pick(b=>b.cy-b.cx);
+  if(new Set([TL,BR,TR,BL]).size<4)return{err:'الزوايا غير واضحة. صوّر الورقة كاملة ومستقيمة.'};
+  const sampleWith=Hm=>{const val=(x,y)=>{const [u,v]=Hm(x,y);const ui=Math.round(u),vi=Math.round(v);if(ui<0||vi<0||ui>=W||vi>=H)return 255;return g[vi*W+ui]};
+    const area=(cx,cy,r)=>{const out=[];for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const dx=a/3*r,dy=b/3*r;if(dx*dx+dy*dy<=r*r)out.push(val(cx+dx,cy+dy))}return out};
+    const blk=OMR.mkC.flatMap(([x,y])=>area(x,y,2.5));const wht=[[40,56],[80,56],[120,56],[160,56],[100,40]].flatMap(([x,y])=>area(x,y,1.5));
+    const B=blk.reduce((a,b)=>a+b,0)/blk.length,Wt=wht.sort((a,b)=>a-b)[Math.floor(wht.length*0.7)];const t2=(B+Wt)/2;
+    const fill=(x,y,r)=>{const s=area(x,y,r);return s.filter(v=>v<t2).length/s.length};
+    const bits=Array.from({length:OMR.bits},(_,i)=>{const p=OMR.idPos(i);return fill(p.x,p.y,1.8)>0.5?1:0});return{fill,bits,contrast:Wt-B}};
+  const dst=[TL,TR,BL,BR].map(b=>[b.cx,b.cy]);let Hm=omrHomog(OMR.mkC,dst);let s=sampleWith(Hm);let code=omrDecode(s.bits);let rot=false;
+  if(!code){const Hm2=omrHomog(OMR.mkC,[BR,BL,TR,TL].map(b=>[b.cx,b.cy]));const s2=sampleWith(Hm2);const c2=omrDecode(s2.bits);if(c2){Hm=Hm2;s=s2;code=c2;rot=true}}
+  if(!code)return{err:'لم أقرأ رمز الورقة. تأكد أنها ورقة إجابة مطبوعة من هذا الاختبار، وصوّرها كاملة.',Hm,s};
+  if(s.contrast<40)return{err:'الصورة باهتة جداً. صوّر بإضاءة أفضل.'};
+  return{...code,Hm,fill:s.fill,rot}}
+function omrGrade(z,cv){const r=omrRead(cv);if(r.err)return r;const sid=(z.sheet?.sids||[])[r.idx];const s=S.students.find(x=>x.id===sid);
+  if(!s)return{err:'رمز الورقة لطالب غير موجود في هذا الاختبار. هل طبعت الأوراق من اختبار آخر؟'};
+  const items=verQs(z,r.ver);const ans=[];
+  items.forEach(({q,perm},i)=>{const p=OMR.qPos(i);const nb=omrNb(q);const f=Array.from({length:nb},(_,j)=>r.fill(OMR.bubX(p.x,j),p.y,2.2));
+    const order=f.map((v,j)=>[v,j]).sort((a,b)=>b[0]-a[0]);const top=order[0],sec=order[1]||[0,-1];let pickJ=null,flag='';
+    if(top[0]>=0.42){if(sec[0]>=0.42&&sec[0]>top[0]*0.7)flag='multi';else pickJ=top[1]}else if(top[0]>=0.25)flag='weak';
+    let ok;if(flag==='multi')ok=0;else if(pickJ==null)ok=q.type==='short'?undefined:0;
+    else if(q.type==='mcq')ok=perm[pickJ]===q.ans?1:0;else if(q.type==='tf')ok=(pickJ===0)===!!q.ans?1:0;else ok=pickJ===0?1:0;
+    ans.push({q,i,pickJ,flag,ok,f})});
+  return{s,ver:r.ver,ans,Hm:r.Hm,rot:r.rot}}
+function omrOverlay(cv,res){const c=document.createElement('canvas');const k=Math.min(1,520/cv.width);c.width=cv.width*k;c.height=cv.height*k;const x=c.getContext('2d');x.drawImage(cv,0,0,c.width,c.height);
+  if(!res.Hm)return c;const P=(a,b)=>{const [u,v]=res.Hm(a,b);return[u*k,v*k]};x.lineWidth=2;const [a1,b1]=P(4,4),[a2,b2]=P(176,4);const pxmm=Math.hypot(a2-a1,b2-b1)/172;
+  OMR.mkC.forEach(([a,b])=>{const [u,v]=P(a,b);x.strokeStyle='#0ea5e9';x.strokeRect(u-6,v-6,12,12)});
+  (res.ans||[]).forEach(a=>{const p=OMR.qPos(a.i);const nb=omrNb(a.q);for(let j=0;j<nb;j++){const [u,v]=P(OMR.bubX(p.x,j),p.y);if(j===a.pickJ||a.flag==='multi'&&a.f[j]>=0.42){x.strokeStyle=a.flag?'#f59e0b':a.ok?'#16a34a':'#dc2626';x.beginPath();x.arc(u,v,Math.max(3,3.4*pxmm),0,7);x.stroke()}}});return c}
+async function quizApplyResp(z,sid,r){z.resp[sid]=r;if(!Object.keys(r).length)delete z.resp[sid];await save('quizzes',z);
+  if(z.assessmentId&&S.assessments.some(a=>a.id===z.assessmentId)){const qs=quizQs(z);const rid=z.assessmentId+'_'+sid;if(!z.resp[sid])await remove('scores',[rid]);else await save('scores',{id:rid,assessmentId:z.assessmentId,studentId:sid,score:qs.reduce((a,q)=>a+(r[q.id]===1?q.pts:0),0)})}}
+function quizScanTab(z,qv){const qs=quizQs(z);const total=qs.reduce((a,q)=>a+q.pts,0);
+  if(!z.sheet){qv.innerHTML=`<div class="glass card">${emptyState('note','اطبع أوراق الإجابة أولاً','من زر «🖨️ طباعة» اختر «أوراق الإجابة للتصحيح بالكاميرا». كل ورقة فيها اسم الطالب ورمز يعرفه التطبيق من الصورة.','<button class="btn btn-primary" id="gp">🖨️ طباعة</button>')}</div>`;$('#gp',qv).onclick=()=>quizPrintMenu(z);return}
+  qv.innerHTML=`<div class="glass card"><h3>📷 تصحيح أوراق الإجابة بالكاميرا</h3><div class="muted" style="font-size:13px;margin-bottom:10px">صوّر كل ورقة كاملة من الأعلى بإضاءة جيدة (المربعات السوداء الأربعة لازم تظهر). تقدر تختار عدة صور مرة وحدة. راجع النتيجة ثم اعتمدها، والدرجة تنرصد في «التقويم والدرجات».</div>
+   <label class="btn btn-primary" style="cursor:pointer">📷 تصوير / اختيار صور<input type="file" id="ph" accept="image/*" capture="environment" multiple style="display:none"></label> <button class="btn btn-ghost" id="okall" style="display:none">✅ اعتماد كل الأوراق السليمة</button>
+   <div id="sr" style="margin-top:12px;display:grid;gap:12px"></div></div>`;
+  const pending=[];
+  $('#ph',qv).onchange=async e=>{const files=[...e.target.files];e.target.value='';for(const f of files){const card=document.createElement('div');card.className='glass card';card.innerHTML='<div class="muted">… جاري قراءة '+esc(f.name)+'</div>';$('#sr',qv).prepend(card);
+    try{const cv=await omrLoad(f);const res=omrGrade(z,cv);const ov=omrOverlay(cv,res);
+      if(res.err){card.innerHTML=`<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start"><div class="ov"></div><div style="flex:1;min-width:220px"><span class="pill bad">لم تُقرأ</span><p>${esc(res.err)}</p></div></div>`;$('.ov',card).append(ov);ov.style.maxWidth='240px';ov.style.borderRadius='8px';continue}
+      const r={};res.ans.forEach(a=>{if(a.ok===1||a.ok===0)r[a.q.id]=a.ok});const sc=qs.reduce((x,q)=>x+(r[q.id]===1?q.pts:0),0);const warn=res.ans.filter(a=>a.flag||a.pickJ==null);const had=!!z.resp[res.s.id];
+      const item={sid:res.s.id,r,card,done:false};pending.push(item);
+      card.innerHTML=`<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start"><div class="ov"></div><div style="flex:1;min-width:240px"><div style="font-size:17px;font-weight:700">${esc(res.s.name)}</div><div class="muted" style="font-size:13px">${z.nv>1?'النموذج '+VER_L[res.ver]+' · ':''}الدرجة <b>${fmtNum(sc,1)} / ${fmtNum(total,1)}</b>${had?' · <span class="pill warn">له رصد سابق سيُستبدل</span>':''}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin:8px 0">${res.ans.map(a=>`<span class="pill ${a.flag==='multi'?'warn':a.ok===1?'good':a.ok===0?'bad':'info'}" title="${esc(a.q.text.slice(0,80))}">${fmtNum(a.i+1)}: ${a.flag==='multi'?'أكثر من إجابة':a.pickJ==null?(a.q.type==='short'?'للمعلم':'فارغ'):a.q.type==='mcq'?AR_L[a.pickJ]:a.q.type==='tf'?(a.pickJ?'خ':'ص'):(a.pickJ?'✖':'✔')}</span>`).join('')}</div>
+        ${warn.length?`<div class="muted" style="font-size:12px">⚠️ ${fmtNum(warn.length)} سؤال فارغ أو فيه أكثر من تظليل (يُحسب خطأ). الأسئلة القصيرة الفارغة تبقى لك تصححها من «رصد الإجابات».</div>`:''}
+        <div style="display:flex;gap:6px;margin-top:8px"><button class="btn btn-primary btn-sm" data-ok>✅ اعتماد</button><button class="btn btn-ghost btn-sm" data-skip>تجاهل</button></div></div></div>`;
+      $('.ov',card).append(ov);ov.style.maxWidth='260px';ov.style.borderRadius='8px';
+      $('[data-ok]',card).onclick=async()=>{await quizApplyResp(z,item.sid,item.r);item.done=true;card.style.opacity=.6;$('[data-ok]',card).outerHTML='<span class="pill good">✔ اعتُمد</span>';$('[data-skip]',card).remove();toast('رُصدت درجة '+res.s.name)};
+      $('[data-skip]',card).onclick=()=>{item.done=true;card.remove()};
+      $('#okall',qv).style.display=''}catch(err){card.innerHTML=`<span class="pill bad">خطأ</span> ${esc(err.message||String(err))}`}}};
+  $('#okall',qv).onclick=async()=>{let n=0;for(const it of pending.filter(x=>!x.done&&x.card.isConnected)){$('[data-ok]',it.card)?.click();n++}toast(n?`اعتُمدت ${fmtNum(n)} ورقة`:'لا توجد أوراق بانتظار الاعتماد')}}
+
+/* ================= خطة توزيع المنهج على أسابيع الفصل + تنبيه التأخر ================= */
+const PAC_DEF={start:'',weeks:18,per:4,off:[],alloc:{}};
+const pacCfg=cid=>({...PAC_DEF,...((S.profile.pacing||{})[cid]||{})});
+async function pacSave(cid,patch){const all={...(S.profile.pacing||{})};all[cid]={...pacCfg(cid),...patch};S.profile={...S.profile,pacing:all};await setMeta('profile',S.profile)}
+const pacSkip=cid=>{const c=(S.profile.pacing||{})[cid];return new Set(c&&c.skip?c.skip:S.chapters.filter(h=>h.courseId===cid&&h.extra).map(h=>h.id))};
+const pacTopics=cid=>{const sk=pacSkip(cid);return S.chapters.filter(h=>h.courseId===cid&&!sk.has(h.id)).sort((a,b)=>a.n-b.n).flatMap(h=>S.topics.filter(t=>t.chapterId===h.id).sort((a,b)=>a.order-b.order))};
+const sundayOf=d=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()-x.getDay());return x};
+const pacAddDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+function pacPlan(cid,topics=pacTopics(cid)){const c=pacCfg(cid);if(!c.start||!topics.length)return null;
+  const off=new Set((c.off||[]).map(Number));const teach=[];for(let w=1;w<=c.weeks;w++)if(!off.has(w))teach.push(w);
+  const totalP=teach.length*c.per;const n=topics.length;const base=Math.floor(totalP/n),extra=totalP-base*n;
+  const alloc=topics.map((t,i)=>{const v=Number(c.alloc[t.id]);return v>0?v:Math.max(1,base+(i<extra?1:0))});
+  const w0=sundayOf(c.start);const weekStart=w=>pacAddDays(w0,(w-1)*7);
+  let cum=0;const rows=topics.map((t,i)=>{const s=cum,e=cum+alloc[i];cum=e;
+    const ti0=Math.floor(s/c.per),ti1=Math.max(ti0,Math.ceil(e/c.per)-1);const ws=teach[Math.min(ti0,teach.length-1)]??c.weeks,we=teach[Math.min(ti1,teach.length-1)]??c.weeks;
+    return{t,p:alloc[i],ws,we,over:ti1>=teach.length}});
+  const now=new Date();const curW=Math.floor((now-w0)/(7*864e5))+1;
+  rows.forEach(r=>{const endDate=pacAddDays(weekStart(r.we),4);r.status=r.t.done?'done':curW>r.we?'late':curW>=r.ws?'now':'next';r.endDate=endDate;
+    if(r.t.done){const dd=new Date(r.t.done+'T00:00:00');r.doneLate=dd>pacAddDays(endDate,2)}});
+  const expected=rows.filter(r=>r.we<curW).length,actual=rows.filter(r=>r.t.done).length,late=rows.filter(r=>r.status==='late');
+  return{c,rows,curW,weekStart,teach,totalP,used:cum,expected,actual,late,off}}
+PAGES.pacing={title:'خطة توزيع المنهج',render(v){
+  const crs=S.courses.filter(c=>S.topics.some(t=>t.courseId===c.id));let cid=SS.getItem('eksir-pac')||(crs.find(c=>c.id==='crs3')||crs[0])?.id;
+  if(!crs.length){v.innerHTML=`<div class="glass card">${emptyState('book','لا توجد مقررات','')}</div>`;return}
+  const draw=()=>{const c=pacCfg(cid);const P=pacPlan(cid);const fd=d=>d.toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{day:'numeric',month:'short'})+' ('+d.toLocaleDateString('ar-SA-u-ca-gregory',{day:'numeric',month:'numeric'})+')';
+    v.innerHTML=`<div class="glass card"><div class="toolbar" style="margin:0 0 10px"><select class="input" id="crs" style="width:auto">${crs.map(x=>`<option value="${x.id}" ${x.id===cid?'selected':''}>${esc(x.name)}</option>`).join('')}</select><span class="grow"></span>${P?'<button class="btn btn-ghost btn-sm" id="pr">🖨️ طباعة الخطة</button>':''}</div>
+     <form id="f" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end">
+      <div class="field" style="margin:0"><label>بداية الفصل الدراسي</label><input class="input" type="date" name="start" value="${esc(c.start)}" required></div>
+      <div class="field" style="margin:0"><label>عدد الأسابيع</label><input class="input" type="number" name="weeks" min="1" max="30" value="${c.weeks}"></div>
+      <div class="field" style="margin:0"><label>حصص المادة في الأسبوع</label><input class="input" type="number" name="per" min="1" max="10" value="${c.per}"></div>
+      <div class="field" style="margin:0"><label>أسابيع بدون تدريس (إجازات/اختبارات)</label><input class="input" name="off" value="${esc((c.off||[]).join('، '))}" placeholder="مثال: 9، 17، 18"></div>
+      <button class="btn btn-primary">حفظ وتوزيع</button>
+      <div style="grid-column:1/-1"><div class="muted" style="font-size:12px;margin-bottom:4px">الفصول (الوحدات) الداخلة في الخطة:</div><div style="display:flex;flex-wrap:wrap;gap:6px 14px">${S.chapters.filter(h=>h.courseId===cid).sort((a,b)=>a.n-b.n).map(h=>`<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" name="ch_${h.id}" ${pacSkip(cid).has(h.id)?'':'checked'}> ${fmtNum(h.n)}. ${esc(h.title)}</label>`).join('')}</div></div></form></div>
+     <div id="body"></div>`;
+    $('#crs',v).onchange=e=>{cid=e.target.value;SS.setItem('eksir-pac',cid);draw()};
+    $('#f',v).onsubmit=async e=>{e.preventDefault();const d=formData(e.target);const off=String(d.off||'').replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).split(/[^0-9]+/).filter(Boolean).map(Number).filter(n=>n>=1&&n<=Number(d.weeks));
+      await pacSave(cid,{start:d.start,weeks:Math.max(1,Number(d.weeks)||18),per:Math.max(1,Number(d.per)||4),off:[...new Set(off)].sort((a,b)=>a-b),skip:S.chapters.filter(h=>h.courseId===cid&&!d['ch_'+h.id]).map(h=>h.id)});toast('حُفظت الخطة');draw()};
+    const body=$('#body',v);
+    if(!P){body.innerHTML=`<div class="glass card" style="margin-top:16px">${emptyState('calendar','حدد بداية الفصل الدراسي','اكتب تاريخ أول أسبوع دراسي وعدد الأسابيع وحصص المادة، والتطبيق يوزع الدروس تلقائياً.')}</div>`;return}
+    const pct=P.rows.length?P.actual/P.rows.length*100:0;
+    body.innerHTML=`<div class="grid kpis" style="margin-top:16px">${kpi('#/pacing','calendar',P.curW<1?'لم يبدأ':P.curW>P.c.weeks?'انتهى':'الأسبوع '+fmtNum(P.curW),'الأسبوع الحالي',`من ${fmtNum(P.c.weeks)} أسبوعاً`)}${kpi('#/pacing','book',fmtNum(P.actual)+' / '+fmtNum(P.rows.length),'دروس منجزة',fmtPct(pct))}${kpi('#/pacing','grades',fmtNum(P.expected),'المفروض إنجازه حتى الآن','حسب الخطة')}${kpi('#/pacing','alert',fmtNum(P.late.length),'دروس متأخرة',P.late.length?'تحتاج تسريع':'ممتاز 👏')}</div>
+     ${P.used>P.totalP?`<div class="pill bad" style="display:block;margin-top:12px;white-space:normal">مجموع الحصص الموزعة (${fmtNum(P.used)}) أكبر من الحصص المتاحة (${fmtNum(P.totalP)}). قلّل حصص بعض الدروس.</div>`:''}
+     <div class="glass card" style="margin-top:16px"><h3>📅 توزيع الدروس</h3><div class="muted" style="font-size:12px;margin-bottom:8px">عدد الحصص لكل درس قابل للتعديل. الحالة تتحدث تلقائياً من زر «تم شرحه» في صفحة الدرس أو من هنا.</div><div style="overflow:auto"><table class="tbl"><thead><tr><th>الدرس</th><th>الحصص</th><th>الأسبوع</th><th>ينتهي قرابة</th><th>الحالة</th><th></th></tr></thead><tbody>
+      ${P.rows.map(r=>`<tr style="${r.status==='now'?'background:rgba(14,165,233,.08)':''}"><td><a href="#/topic/${r.t.id}" style="color:inherit"><bdi dir="ltr">${esc(r.t.code||'')}</bdi> ${esc(r.t.title)}</a></td>
+       <td><input class="input" type="number" min="1" max="40" data-al="${r.t.id}" value="${r.p}" style="width:64px"></td><td>${r.ws===r.we?fmtNum(r.ws):fmtNum(r.ws)+'–'+fmtNum(r.we)}${r.over?' <span class="pill bad">خارج الفصل</span>':''}</td><td style="white-space:nowrap">${fd(r.endDate)}</td>
+       <td>${r.status==='done'?`<span class="pill good">✔ أُنجز${r.doneLate?' (متأخر)':''}</span>`:r.status==='late'?'<span class="pill bad">⏰ متأخر</span>':r.status==='now'?'<span class="pill info">▶ هذا الأسبوع</span>':'<span class="muted">قادم</span>'}</td>
+       <td><button class="btn btn-ghost btn-sm" data-dn="${r.t.id}">${r.t.done?'↩️ إلغاء':'✔ تم شرحه'}</button></td></tr>`).join('')}</tbody></table></div></div>`;
+    $$('[data-al]',body).forEach(i=>i.onchange=async()=>{const n=Math.round(Number(i.value));const al={...c.alloc};if(n>0)al[i.dataset.al]=n;else delete al[i.dataset.al];await pacSave(cid,{alloc:al});draw()});
+    $$('[data-dn]',body).forEach(b=>b.onclick=async()=>{const t=S.topics.find(x=>x.id===b.dataset.dn);await save('topics',{...t,done:t.done?null:today()});toast(t.done?'أُلغي الإنجاز':'سُجّل الدرس منجزاً');draw()});
+    $('#pr',v).onclick=()=>{const I=pfInfo();printHTML('خطة توزيع المنهج',`<div class="hd"><div><h1>خطة توزيع منهج ${esc(S.courses.find(x=>x.id===cid)?.name||'')}</h1><div class="muted">${esc(I.school)} · المعلم: ${esc(I.teacher)}</div></div><div class="muted">${fmtNum(P.c.weeks)} أسبوعاً · ${fmtNum(P.c.per)} حصص أسبوعياً</div></div>
+      <table><thead><tr><th>الأسبوع</th><th>التاريخ</th><th>الدروس</th><th>التنفيذ</th></tr></thead><tbody>${Array.from({length:P.c.weeks},(_,k)=>k+1).map(w=>{const ts=P.rows.filter(r=>w>=r.ws&&w<=r.we);return `<tr><td>${fmtNum(w)}</td><td style="white-space:nowrap">${fd(P.weekStart(w))}</td><td>${P.off.has(w)?'<i>— بدون تدريس —</i>':ts.map(r=>esc(r.t.title)).join('، ')}</td><td></td></tr>`}).join('')}</tbody></table>`)}};
+  draw()}};
+function pacingNotify(){try{const k='eksir-pacn-'+today();if(localStorage.getItem(k))return;localStorage.setItem(k,'1');
+  const msgs=Object.keys(S.profile.pacing||{}).map(cid=>{const P=pacPlan(cid);return P&&P.late.length?`${S.courses.find(c=>c.id===cid)?.name||''}: ${fmtNum(P.late.length)} درس متأخر`:null}).filter(Boolean);
+  if(msgs.length)setTimeout(()=>toast('⏰ خطة التوزيع — '+msgs.join(' · '),'bad'),1500)}catch(e){}}
+
+/* ================= الواقع المعزز للجزيئات: AR Quick Look على الآيباد + عرض فوق الكاميرا ================= */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^c>>>1:c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC_T[(c^u[i])&255]^c>>>8;return(c^0xFFFFFFFF)>>>0};
+/* ملف zip بدون ضغط، وكل ملف يبدأ عند مضاعف ٦٤ بايت (شرط USDZ) */
+function usdzZip(files){const enc=new TextEncoder();const parts=[],cen=[];let off=0;
+  files.forEach(({name,data})=>{const nm=enc.encode(name);const crc=crc32(data);const base=30+nm.length;let pad=(64-((off+base+4)%64))%64;const extra=new Uint8Array(4+pad);const ev=new DataView(extra.buffer);ev.setUint16(0,0x1986,true);ev.setUint16(2,pad,true);
+    const h=new Uint8Array(30);const v=new DataView(h.buffer);v.setUint32(0,0x04034b50,true);v.setUint16(4,10,true);v.setUint16(6,0,true);v.setUint16(8,0,true);v.setUint32(14,crc,true);v.setUint32(18,data.length,true);v.setUint32(22,data.length,true);v.setUint16(26,nm.length,true);v.setUint16(28,extra.length,true);
+    parts.push(h,nm,extra,data);const c=new Uint8Array(46);const cv=new DataView(c.buffer);cv.setUint32(0,0x02014b50,true);cv.setUint16(4,10,true);cv.setUint16(6,10,true);cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,nm.length,true);cv.setUint32(42,off,true);
+    cen.push(c,nm);off+=30+nm.length+extra.length+data.length});
+  const cs=cen.reduce((a,b)=>a+b.length,0);const e=new Uint8Array(22);const dv=new DataView(e.buffer);dv.setUint32(0,0x06054b50,true);dv.setUint16(8,files.length,true);dv.setUint16(10,files.length,true);dv.setUint32(12,cs,true);dv.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e],{type:'model/vnd.usdz+zip'})}
+const hex3=c=>{const m=String(c).replace('#','');const n=m.length===3?m.split('').map(x=>x+x).join(''):m;return[0,2,4].map(i=>(parseInt(n.slice(i,i+2),16)/255).toFixed(3))};
+function molUSDA(id){const sc=molScene(id);const K=0.045;const atoms=sc.atoms;const minY=Math.min(...atoms.map(a=>a.p[1]-a.r));
+  const P=p=>[p[0]*K,(p[1]-minY)*K+0.01,p[2]*K];const mats={};const mat=c=>{const k='m'+String(c).replace('#','');mats[k]=c;return k};const f=x=>x.toFixed(5);
+  const sphere=(c,r)=>{const st=16,sl=12,pts=[],nr=[],idx=[],cnt=[];for(let i=0;i<=sl;i++){const th=i/sl*Math.PI;for(let j=0;j<=st;j++){const ph=j/st*2*Math.PI;const n=[Math.sin(th)*Math.cos(ph),Math.cos(th),Math.sin(th)*Math.sin(ph)];nr.push(n);pts.push([c[0]+n[0]*r,c[1]+n[1]*r,c[2]+n[2]*r])}}
+    for(let i=0;i<sl;i++)for(let j=0;j<st;j++){const a=i*(st+1)+j,b=a+st+1;idx.push(a,a+1,b+1,b);cnt.push(4)}return{pts,nr,idx,cnt}};
+  const cyl=(a,b,r)=>{const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];const L=Math.hypot(...d)||1;const u=d.map(x=>x/L);let t=Math.abs(u[1])<0.9?[0,1,0]:[1,0,0];
+    let v1=[u[1]*t[2]-u[2]*t[1],u[2]*t[0]-u[0]*t[2],u[0]*t[1]-u[1]*t[0]];const l1=Math.hypot(...v1);v1=v1.map(x=>x/l1);const v2=[u[1]*v1[2]-u[2]*v1[1],u[2]*v1[0]-u[0]*v1[2],u[0]*v1[1]-u[1]*v1[0]];
+    const st=12,pts=[],nr=[],idx=[],cnt=[];for(let j=0;j<=st;j++){const ph=j/st*2*Math.PI;const n=[0,1,2].map(k=>v1[k]*Math.cos(ph)+v2[k]*Math.sin(ph));[a,b].forEach(p=>{pts.push([p[0]+n[0]*r,p[1]+n[1]*r,p[2]+n[2]*r]);nr.push(n)})}
+    for(let j=0;j<st;j++){const i0=j*2;idx.push(i0,i0+2,i0+3,i0+1);cnt.push(4)}return{pts,nr,idx,cnt}};
+  const meshes=[];atoms.forEach((a,i)=>meshes.push({n:'atom'+i,m:mat(a.c),g:sphere(P(a.p),a.r*K*0.9)}));
+  sc.bonds.forEach((bd,i)=>{const A=atoms[bd.a],B=atoms[bd.b];if(!A||!B)return;const pa=P(A.p),pb=P(B.p);const r=(bd.ionic?0.05:0.12)*K;const n=bd.order||1;
+    const d=[pb[0]-pa[0],pb[1]-pa[1],pb[2]-pa[2]];let side=[-d[1],d[0],0];if(Math.hypot(...side)<1e-6)side=[0,-d[2],d[1]];const sl=Math.hypot(...side)||1;side=side.map(x=>x/sl);
+    for(let k=0;k<n;k++){const o=(k-(n-1)/2)*r*2.6;const qa=pa.map((x,j)=>x+side[j]*o),qb=pb.map((x,j)=>x+side[j]*o);const mid=qa.map((x,j)=>(x+qb[j])/2);
+      if(bd.ionic)meshes.push({n:`bond${i}_${k}`,m:mat('#9aa3b2'),g:cyl(qa,qb,r)});else{meshes.push({n:`bond${i}_${k}a`,m:mat(A.c),g:cyl(qa,mid,r)});meshes.push({n:`bond${i}_${k}b`,m:mat(B.c),g:cyl(mid,qb,r)})}}});
+  const L=[];L.push('#usda 1.0\n(\n    defaultPrim = "Root"\n    metersPerUnit = 1\n    upAxis = "Y"\n)\n\ndef Xform "Root"\n{');
+  L.push('    def Scope "Materials"\n    {');Object.entries(mats).forEach(([k,c])=>{const [r,g,b]=hex3(c);L.push(`        def Material "${k}"\n        {\n            token outputs:surface.connect = </Root/Materials/${k}/S.outputs:surface>\n            def Shader "S"\n            {\n                uniform token info:id = "UsdPreviewSurface"\n                color3f inputs:diffuseColor = (${r}, ${g}, ${b})\n                float inputs:roughness = 0.35\n                float inputs:metallic = 0\n                token outputs:surface\n            }\n        }`)});L.push('    }');
+  meshes.forEach(({n,m,g})=>{L.push(`    def Mesh "${n}" (\n        prepend apiSchemas = ["MaterialBindingAPI"]\n    )\n    {\n        rel material:binding = </Root/Materials/${m}>\n        int[] faceVertexCounts = [${g.cnt.join(', ')}]\n        int[] faceVertexIndices = [${g.idx.join(', ')}]\n        point3f[] points = [${g.pts.map(p=>`(${p.map(f).join(', ')})`).join(', ')}]\n        normal3f[] normals = [${g.nr.map(p=>`(${p.map(f).join(', ')})`).join(', ')}] (\n            interpolation = "vertex"\n        )\n        uniform token subdivisionScheme = "none"\n        uniform bool doubleSided = 0\n    }`)});
+  L.push('}');return L.join('\n')+'\n'}
+const molUSDZ=id=>usdzZip([{name:'molecule.usda',data:new TextEncoder().encode(molUSDA(id))}]);
+const arQuickLook=()=>{try{return document.createElement('a').relList.supports('ar')}catch(e){return false}};
+/* عرض الجزيء فوق الكاميرا الحية (يعمل على أي جهاز فيه كاميرا) */
+async function molCamera(id){const m=MOLS[id];const o=document.createElement('div');o.className='arcam';
+  o.innerHTML=`<video playsinline autoplay muted></video><div class="arstage"></div><div class="arbar glass"><b>${esc(m.name)} <span dir="ltr">${m.f}</span></b><span class="grow"></span><label class="muted" style="font-size:12px">الحجم <input type="range" min="0.5" max="3" step="0.1" value="1.2" id="arz"></label><button class="btn btn-ghost btn-sm" id="arsnap">📸</button><button class="btn btn-primary btn-sm" id="arx">✕ إغلاق</button></div><div class="armsg muted"></div>`;
+  document.body.append(o);const vid=$('video',o);let stream=null;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});vid.srcObject=stream}catch(e){$('.armsg',o).textContent='ما قدرت أفتح الكاميرا. اسمح للتطبيق باستخدام الكاميرا من إعدادات المتصفح، أو جرّب من الآيباد.';o.classList.add('nocam')}
+  const view=new View3D($('.arstage',o),{auto:true});view.scene=molScene(id);view.span=id==='nacl'?6:id==='pcl5'||id==='sf6'||id==='xef4'?5.6:4.4;view.zoom=1.2;
+  $('#arz',o).oninput=e=>view.zoom=+e.target.value;
+  const close=()=>{view.destroy();stream&&stream.getTracks().forEach(t=>t.stop());o.remove();document.removeEventListener('keydown',esc_)};const esc_=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',esc_);
+  $('#arx',o).onclick=close;
+  $('#arsnap',o).onclick=()=>{const c=document.createElement('canvas');const w=vid.videoWidth||view.cv.width,h=vid.videoHeight||view.cv.height;c.width=w;c.height=h;const x=c.getContext('2d');if(vid.videoWidth)x.drawImage(vid,0,0,w,h);else{x.fillStyle='#111';x.fillRect(0,0,w,h)}
+    const s=Math.max(w/view.cv.width,h/view.cv.height);const dw=view.cv.width*s,dh=view.cv.height*s;x.drawImage(view.cv,(w-dw)/2,(h-dh)/2,dw,dh);
+    c.toBlob(b=>{const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download=`${m.name}.png`;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('حُفظت الصورة')},'image/png')}}
+function arButtons(host,id){const m=MOLS[id];const ql=arQuickLook();
+  host.innerHTML=`${ql?`<a rel="ar" class="btn btn-primary btn-sm" id="arql" href="#" download="${esc(id)}.usdz"><img alt="" style="width:0;height:0;position:absolute" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">📱 شاهد في غرفتك (AR)</a>`:''}<button class="btn ${ql?'btn-ghost':'btn-primary'} btn-sm" id="arcam">📷 الجزيء فوق الكاميرا</button><button class="btn btn-ghost btn-sm" id="ardl" title="ملف ثلاثي الأبعاد يفتح على الآيفون والآيباد والماك">⬇️ ملف 3D</button>`;
+  if(ql){const a=$('#arql',host);a.href=URL.createObjectURL(molUSDZ(id))}
+  $('#arcam',host).onclick=()=>molCamera(id);
+  $('#ardl',host).onclick=()=>{const u=URL.createObjectURL(molUSDZ(id));const l=document.createElement('a');l.href=u;l.download=`${m.name} ${id}.usdz`;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('نُزّل ملف USDZ — افتحه على جهاز آبل ليظهر بالواقع المعزز')}}
 
 (async function boot(){
   document.documentElement.dataset.theme=LS.getItem('eksir-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
