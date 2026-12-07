@@ -509,6 +509,7 @@ const NAV=[
   {r:'attendance',t:'الحضور والمشاركة',i:'attendance'},
   {r:'track',t:'المتابعة والأوسمة',i:'participation'},
   {r:'grades',t:'التقويم والدرجات',i:'grades'},
+  {r:'period',t:'درجات الفترة لنور',i:'scale'},
   {r:'plans',t:'الخطط العلاجية',i:'alert'},
   {r:'classroom',t:'أدوات الحصة',i:'bolt'},
   {r:'parents',t:'التواصل مع أولياء الأمور',i:'link'},
@@ -2493,6 +2494,94 @@ async function seedQBank(){
   if(rows.length)await DB.putMany('questions',rows);
   await setMeta('seed-qbank-1',{at:now,n:rows.length});
 }
+
+/* ================= درجات الفترة: حساب المهام الأدائية والتقويمات التحريرية من بيانات إكسير ================= */
+const PER_DEF={
+  periods:{p1:{t:'الفترة الأولى',from:'',to:''},p2:{t:'الفترة الثانية',from:'',to:''},p3:{t:'نهاية الفصل',from:'',to:''}},
+  tMax:40,wMax:20,
+  w:{att:20,part:20,mk:30,hw:30},   /* أوزان مكونات المهام الأدائية (٪) */
+  mkFull:10,                        /* صافي نقاط المتابعة الذي يعطي الدرجة الكاملة لمكوّن المتابعة */
+  round:0.5};
+const PER_COMP={att:'الحضور',part:'المشاركة الصفية (النجوم)',mk:'نقاط المتابعة والأوسمة',hw:'الواجبات والمشاريع والعملي والشفهي'};
+const HW_T=new Set(['homework','project','lab','oral']),WR_T=new Set(['quiz','exam']);
+function perCfg(){const p=S.profile.period||{};return {...PER_DEF,...p,periods:{...PER_DEF.periods,...(p.periods||{})},w:{...PER_DEF.w,...(p.w||{})}}}
+async function perSave(patch){S.profile={...S.profile,period:{...(S.profile.period||{}),...patch}};await setMeta('profile',S.profile)}
+const perIn=(d,pr)=>!!d&&(!pr.from||d>=pr.from)&&(!pr.to||d<=pr.to);
+const perRound=(x,r)=>x==null?null:(r?Math.round(x/r)*r:Math.round(x*100)/100);
+/* الحساب لطالب واحد في فترة: يرجع المكونات والدرجتين */
+function perCalc(s,pk,cfg=perCfg()){const pr=cfg.periods[pk]||{};
+  const att=S.attendance.filter(a=>a.studentId===s.id&&perIn(a.date,pr));
+  const c={};
+  if(att.length)c.att=att.filter(a=>a.status==='present'||a.status==='late'||a.status==='excused').length/att.length*100;
+  const pa=att.filter(a=>a.status!=='absent'&&a.part!=null&&a.part>0);if(pa.length)c.part=pa.reduce((x,a)=>x+a.part,0)/(pa.length*3)*100;
+  const mk=S.marks.filter(m=>m.studentId===s.id&&perIn(m.date,pr));if(mk.length){const net=mk.reduce((x,m)=>x+(Number(m.v)||0),0);c.mk=Math.max(0,Math.min(100,net/(cfg.mkFull||10)*100));c.mkNet=net}
+  const asm=S.assessments.filter(a=>a.classId===s.classId&&!a.periodOut&&perIn(a.date,pr));
+  const pct=list=>{const v=list.map(a=>S.scores.find(x=>x.assessmentId===a.id&&x.studentId===s.id)).filter(Boolean).map(Stats.scorePct).filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null};
+  const hw=pct(asm.filter(a=>HW_T.has(a.type)));if(hw!=null)c.hw=hw;
+  const wr=pct(asm.filter(a=>WR_T.has(a.type)));
+  const keys=Object.keys(PER_COMP).filter(k=>c[k]!=null&&cfg.w[k]>0);const wsum=keys.reduce((x,k)=>x+Number(cfg.w[k]),0);
+  const tPct=wsum?keys.reduce((x,k)=>x+c[k]*cfg.w[k],0)/wsum:null;
+  return {c,used:keys,tPct,wPct:wr,t:tPct==null?null:perRound(tPct/100*cfg.tMax,cfg.round),w:wr==null?null:perRound(wr/100*cfg.wMax,cfg.round),nAtt:att.length,nAsm:asm.length}}
+function perFinal(s,pk,cfg){const r=perCalc(s,pk,cfg);const ov=((cfg.ov||{})[s.classId]||{})[pk]||{};const o=ov[s.id]||{};
+  return {...r,T:o.t!=null&&o.t!==''?Number(o.t):r.t,W:o.w!=null&&o.w!==''?Number(o.w):r.w,oT:o.t!=null&&o.t!=='',oW:o.w!=null&&o.w!==''}}
+PAGES.period={title:'درجات الفترة لنور',render(v){
+  const cfg=perCfg();let cid=SS.getItem('eksir-pc')||S.classes[0]?.id||'',pk=SS.getItem('eksir-pp')||'p2';
+  if(!S.classes.length){v.innerHTML=`<div class="glass card">${emptyState('classes','لا توجد فصول','أضف فصولك وطلابك أولاً')}</div>`;return}
+  if(!S.classes.some(c=>c.id===cid))cid=S.classes[0].id;
+  v.innerHTML=`<div class="glass card"><h3>🧮 حساب درجات الفترة من بياناتك</h3>
+   <div class="muted" style="font-size:13px;margin-bottom:10px">المهام الأدائية (من ${fmtNum(cfg.tMax)}) تُحسب من: ${Object.entries(PER_COMP).map(([k,t])=>`${t} ${fmtNum(cfg.w[k])}٪`).join('، ')}. والتقويمات التحريرية (من ${fmtNum(cfg.wMax)}) من متوسط الاختبارات القصيرة والاختبارات داخل تاريخ الفترة. المكوّن الذي ليس له بيانات يُستبعد ويُوزّع وزنه على الباقي. تقدر تعدّل أي درجة يدوياً بالضغط عليها.</div>
+   <div class="toolbar" style="margin:0 0 10px"><select class="input" id="cls" style="width:auto">${S.classes.map(c=>`<option value="${c.id}" ${c.id===cid?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+    <select class="input" id="pk" style="width:auto">${Object.entries(cfg.periods).map(([k,p])=>`<option value="${k}" ${k===pk?'selected':''}>${esc(p.t)}${p.from||p.to?` (${p.from||'…'} ← ${p.to||'…'})`:''}</option>`).join('')}</select>
+    <button class="btn btn-ghost btn-sm" id="set">⚙️ الإعدادات والتواريخ</button><span class="grow"></span>
+    <button class="btn btn-ghost btn-sm" id="csv">⬇️ ملف لنور</button><button class="btn btn-ghost btn-sm" id="pr">🖨️ طباعة</button><button class="btn btn-primary btn-sm" id="ok">✅ اعتماد في التقويم والدرجات</button></div>
+   <div id="warn"></div><div id="tb" style="overflow:auto"></div></div>`;
+  const draw=()=>{const c=perCfg(),pr=c.periods[pk];const st=Stats.studentsOf(cid).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+    const rows=st.map(s=>({s,r:perFinal(s,pk,c)}));
+    const w=[];if(!pr.from&&!pr.to)w.push('لم تحدد تواريخ هذه الفترة، فالحساب يشمل كل البيانات. حددها من «الإعدادات والتواريخ».');
+    if(rows.length&&rows.every(x=>x.r.W==null))w.push('لا توجد اختبارات قصيرة أو اختبارات مرصودة في هذه الفترة، فعمود التحريري فاضي.');
+    if(rows.length&&rows.every(x=>x.r.T==null))w.push('لا توجد بيانات حضور أو مشاركة أو متابعة أو واجبات في هذه الفترة.');
+    $('#warn',v).innerHTML=w.map(t=>`<div class="pill warn" style="display:block;margin-bottom:6px;white-space:normal">${esc(t)}</div>`).join('');
+    const pc=x=>x==null?'<span class="muted">—</span>':fmtPct(x);
+    $('#tb',v).innerHTML=rows.length?`<table class="tbl"><thead><tr><th>#</th><th>الطالب</th><th>الحضور</th><th>المشاركة</th><th>المتابعة</th><th>الواجبات</th><th>المهام / ${fmtNum(c.tMax)}</th><th>التحريري / ${fmtNum(c.wMax)}</th><th>المجموع</th></tr></thead><tbody>${rows.map(({s,r},i)=>`<tr><td>${fmtNum(i+1)}</td><td style="white-space:nowrap">${esc(s.name)}</td><td>${pc(r.c.att)}</td><td>${pc(r.c.part)}</td><td>${r.c.mk==null?'<span class="muted">—</span>':fmtPct(r.c.mk)+` <span class="muted" style="font-size:11px">(${fmtNum(r.c.mkNet)})</span>`}</td><td>${pc(r.c.hw)}</td>
+      <td><input class="input pin" data-s="${s.id}" data-f="t" value="${r.T??''}" style="width:72px;${r.oT?'border-color:var(--brand);font-weight:700':''}" inputmode="decimal" title="${r.oT?'معدّلة يدوياً — امسحها لترجع المحسوبة ('+(r.t??'—')+')':'محسوبة'}"></td>
+      <td><input class="input pin" data-s="${s.id}" data-f="w" value="${r.W??''}" style="width:72px;${r.oW?'border-color:var(--brand);font-weight:700':''}" inputmode="decimal" title="${r.oW?'معدّلة يدوياً — امسحها لترجع المحسوبة ('+(r.w??'—')+')':'محسوبة'}"></td>
+      <td><b>${r.T==null&&r.W==null?'—':fmtNum((r.T||0)+(r.W||0),2)}</b></td></tr>`).join('')}</tbody></table>
+      <div class="muted" style="font-size:12px;margin-top:6px">الخانة بإطار ملوّن = درجة عدّلتها يدوياً. امسحها لترجع الدرجة المحسوبة.</div>`:emptyState('students','لا يوجد طلاب في هذا الفصل','');
+    $$('.pin',v).forEach(inp=>inp.onchange=async()=>{const max=inp.dataset.f==='t'?c.tMax:c.wMax;let val=inp.value.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+      if(val!==''&&(isNaN(val)||Number(val)<0||Number(val)>max)){toast(`الدرجة لازم تكون بين ٠ و ${fmtNum(max)}`,'bad');inp.value='';return}
+      const ov=JSON.parse(JSON.stringify(c.ov||{}));((ov[cid]=ov[cid]||{})[pk]=ov[cid][pk]||{});const o=ov[cid][pk][inp.dataset.s]=ov[cid][pk][inp.dataset.s]||{};
+      if(val==='')delete o[inp.dataset.f];else o[inp.dataset.f]=Number(val);await perSave({ov});draw()})};
+  draw();
+  $('#cls',v).onchange=e=>{cid=e.target.value;SS.setItem('eksir-pc',cid);draw()};
+  $('#pk',v).onchange=e=>{pk=e.target.value;SS.setItem('eksir-pp',pk);draw()};
+  $('#set',v).onclick=()=>perSettings();
+  const data=()=>{const c=perCfg();return Stats.studentsOf(cid).sort((a,b)=>a.name.localeCompare(b.name,'ar')).map(s=>({s,r:perFinal(s,pk,c)}))};
+  $('#csv',v).onclick=()=>{const c=perCfg();const rows=[['م','اسم الطالب','رقم الهوية',`المهام الأدائية من ${c.tMax}`,`التقويمات التحريرية من ${c.wMax}`,'المجموع'],...data().map(({s,r},i)=>[i+1,s.name,s.number?'="'+s.number+'"':'',r.T??'',r.W??'',r.T==null&&r.W==null?'':(r.T||0)+(r.W||0)])];
+    const blob=new Blob(['﻿'+rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+    const fn=`نور - ${Stats.className(cid)} - ${c.periods[pk].t}.csv`.replace(/[\\/:*?"<>|]/g,'-');const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download=fn;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('نُزّل ملف الدرجات')};
+  $('#pr',v).onclick=()=>{const c=perCfg();const d=data();const I=typeof pfInfo==='function'?pfInfo():{};
+    printHTML(`درجات ${c.periods[pk].t} - ${Stats.className(cid)}`,`<h2 style="text-align:center">درجات ${esc(c.periods[pk].t)} — ${esc(Stats.className(cid))}</h2><table class="tbl" style="width:100%;border-collapse:collapse" border="1" cellpadding="5"><thead><tr><th>م</th><th>اسم الطالب</th><th>رقم الهوية</th><th>المهام الأدائية / ${c.tMax}</th><th>التقويمات التحريرية / ${c.wMax}</th><th>المجموع</th></tr></thead><tbody>${d.map(({s,r},i)=>`<tr><td>${i+1}</td><td>${esc(s.name)}</td><td>${esc(s.number||'')}</td><td>${r.T??''}</td><td>${r.W??''}</td><td>${r.T==null&&r.W==null?'':(r.T||0)+(r.W||0)}</td></tr>`).join('')}</tbody></table><p style="margin-top:30px">المعلم: ${esc(S.profile.teacher||'')}</p>`)};
+  $('#ok',v).onclick=async()=>{const c=perCfg();const d=data();if(!d.length)return;
+    if(!await confirmBox('اعتماد درجات الفترة',`سيُنشأ (أو يُحدّث) عمودان في «التقويم والدرجات» لفصل ${esc(Stats.className(cid))}: «المهام الأدائية — ${esc(c.periods[pk].t)}» و«التقويمات التحريرية — ${esc(c.periods[pk].t)}» بالدرجات الظاهرة. بعدها تقدر ترصدها في نور من زر «📗 رصد في نور». متابعة؟`,'اعتماد'))return;
+    const ids=[];for(const [f,ttl,max,type] of [['T','المهام الأدائية','tMax','project'],['W','التقويمات التحريرية','wMax','exam']]){
+      let a=S.assessments.find(x=>x.classId===cid&&x.period===pk&&x.periodCol===f);
+      a=await save('assessments',{...(a||{id:uid(),created:Date.now()}),title:`${ttl} — ${c.periods[pk].t}`,type,classId:cid,max:c[max],date:a?.date||c.periods[pk].to||today(),period:pk,periodCol:f,periodOut:true});ids.push(a.id);
+      const sc=d.filter(x=>x.r[f]!=null).map(({s,r})=>({id:a.id+'_'+s.id,assessmentId:a.id,studentId:s.id,classId:cid,score:r[f]}));if(sc.length)await saveMany('scores',sc)}
+    toast('اعتُمدت الدرجات');nav('#/assessment/'+ids[0])};
+}};
+function perSettings(){const c=perCfg();
+  modal(`<h2>⚙️ إعدادات درجات الفترة</h2><form id="f">
+   <h4 style="margin:6px 0">تواريخ الفترات</h4>${Object.entries(c.periods).map(([k,p])=>`<div class="grid" style="grid-template-columns:1.2fr 1fr 1fr;gap:8px;margin-bottom:6px"><input class="input" name="${k}_t" value="${esc(p.t)}"><input class="input" type="date" name="${k}_from" value="${esc(p.from)}" title="من"><input class="input" type="date" name="${k}_to" value="${esc(p.to)}" title="إلى"></div>`).join('')}
+   <h4 style="margin:12px 0 6px">الدرجات العظمى</h4><div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="field"><label>المهام الأدائية</label><input class="input" type="number" name="tMax" min="1" value="${c.tMax}"></div><div class="field"><label>التقويمات التحريرية</label><input class="input" type="number" name="wMax" min="1" value="${c.wMax}"></div><div class="field"><label>التقريب</label><select class="input" name="round"><option value="0.5" ${c.round==0.5?'selected':''}>لأقرب نصف</option><option value="1" ${c.round==1?'selected':''}>لأقرب عدد صحيح</option><option value="0" ${!c.round?'selected':''}>بدون تقريب</option></select></div></div>
+   <h4 style="margin:12px 0 6px">أوزان المهام الأدائية (٪)</h4><div class="grid" style="grid-template-columns:1fr 1fr;gap:8px">${Object.entries(PER_COMP).map(([k,t])=>`<div class="field"><label>${t}</label><input class="input" type="number" min="0" max="100" name="w_${k}" value="${c.w[k]}"></div>`).join('')}</div>
+   <div class="field"><label>صافي نقاط المتابعة للدرجة الكاملة في مكوّن المتابعة</label><input class="input" type="number" min="1" name="mkFull" value="${c.mkFull}"></div>
+   <div class="muted" id="wsum" style="font-size:12px"></div>
+   <div class="actions"><button class="btn btn-primary">حفظ</button><button type="button" class="btn btn-ghost" data-close>إلغاء</button></div></form>`,(o,close)=>{
+    const sum=()=>{const s=Object.keys(PER_COMP).reduce((x,k)=>x+(Number($(`[name=w_${k}]`,o).value)||0),0);$('#wsum',o).textContent=`مجموع الأوزان: ${fmtNum(s)}٪`+(s!==100?' (يُفضّل ١٠٠٪، وإلا تُعامل كنِسَب)':'')};sum();$$('[name^=w_]',o).forEach(i=>i.oninput=sum);
+    $('#f',o).onsubmit=async e=>{e.preventDefault();const d=formData(e.target);const periods={};Object.keys(c.periods).forEach(k=>periods[k]={t:d[k+'_t']||c.periods[k].t,from:d[k+'_from']||'',to:d[k+'_to']||''});
+      for(const k of Object.keys(periods))if(periods[k].from&&periods[k].to&&periods[k].from>periods[k].to)return toast(`تاريخ البداية بعد النهاية في «${periods[k].t}»`,'bad');
+      const w={};Object.keys(PER_COMP).forEach(k=>w[k]=Math.max(0,Number(d['w_'+k])||0));if(!Object.values(w).some(x=>x>0))return toast('لازم وزن واحد على الأقل أكبر من صفر','bad');
+      await perSave({periods,w,tMax:Number(d.tMax)||40,wMax:Number(d.wMax)||20,round:Number(d.round),mkFull:Number(d.mkFull)||10});close();toast('حُفظت الإعدادات');route()}})}
 
 (async function boot(){
   document.documentElement.dataset.theme=LS.getItem('eksir-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
