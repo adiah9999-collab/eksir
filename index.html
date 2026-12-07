@@ -2863,7 +2863,7 @@ function arButtons(host,id){const m=MOLS[id];const ql=arQuickLook();
   if(!auth)renderAuth('setup');else if(SS.getItem('eksir-u'))await enter();else renderAuth('login');
 })();
 
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){const hadC=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadC&&!rl){rl=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{})}
 </script>
 </body>
 </html>
