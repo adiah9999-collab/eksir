@@ -260,6 +260,12 @@ svg.barcode{max-width:100%;height:auto}
   .savestate span{display:none}
 }
 @media (pointer:coarse){.search kbd{display:none}.input,select.input,textarea.input,.search input{font-size:16px}.btn{min-height:42px}.btn-sm{min-height:38px}.seg button{padding:9px 13px}.stars button{font-size:28px;padding:4px}.iconbtn{width:44px;height:44px}.nav a{padding:12px}.topic{padding:18px 10px 14px}.drop{display:none}}
+.pf-cover{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:16px;border-top:5px solid var(--brand)}
+.pf-moe{display:flex;gap:14px;align-items:center;flex:1;min-width:280px}.pf-stats{display:flex;gap:10px;align-items:center}.pf-acts{display:flex;gap:8px;flex-wrap:wrap;flex-basis:100%}
+.pf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.pf-el{position:relative;display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:18px;color:inherit;text-decoration:none;border-top:4px solid var(--ec);transition:transform .2s}
+.pf-el:hover{transform:translateY(-3px)}.pf-n{position:absolute;top:10px;left:12px;font-weight:800;color:var(--ec);opacity:.8}.pf-e{font-size:36px}.pf-t{font-weight:700;font-size:16px}.pf-c{margin-top:auto}
+.ev-ic{font-size:26px;width:40px;text-align:center}.pf-inds{display:flex;flex-direction:column;gap:4px;max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px}.pf-ind{display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="إكسير"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icon-180.png"></head>
@@ -349,11 +355,11 @@ const EVT={exam:'اختبار',task:'مهمة / واجب',meeting:'موعد / ا
 const ASM={quiz:'اختبار قصير',exam:'اختبار',homework:'واجب',project:'مشروع',lab:'عملي',oral:'شفهي'};
 
 /* ================= قاعدة البيانات (IndexedDB) ================= */
-const STORES=['meta','classes','students','attendance','assessments','scores','events','courses','chapters','topics','files','blobs','marks','plans'];
+const STORES=['meta','classes','students','attendance','assessments','scores','events','courses','chapters','topics','files','blobs','marks','plans','evidence'];
 const DATA=STORES.filter(s=>s!=='meta'&&s!=='blobs');
 const DB={
   db:null,cloud:false,
-  open(){return new Promise((res,rej)=>{const r=indexedDB.open('eksir-chem',3);
+  open(){return new Promise((res,rej)=>{const r=indexedDB.open('eksir-chem',4);
     r.onupgradeneeded=()=>{const d=r.result;STORES.forEach(s=>{if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})})};
     r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>rej(r.error)})},
   tx(store,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(store,mode);const s=t.objectStore(store);const out=fn(s);t.oncomplete=()=>res(out&&out.result!==undefined?out.result:out);t.onerror=()=>rej(t.error)})},
@@ -371,7 +377,7 @@ const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform===
 let CUR=ART?'#/dashboard':(location.hash||'#/dashboard');
 function nav(h){CUR=h;if(!ART){if(location.hash!==h){location.hash=h;return}}route()}
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#/"]');if(!a)return;e.preventDefault();nav(a.getAttribute('href'))});
-const BUCKETS={attendance:64,scores:32,topics:8,files:8,students:8,marks:32,plans:4};
+const BUCKETS={attendance:64,scores:32,topics:8,files:8,students:8,marks:32,plans:4,evidence:8};
 const hashB=(s,n)=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return 'b'+(h%n)};
 const Cloud={db:null,uid:null,cache:{},queues:{},pending:0,
   coll(store){return this.db.doc(`data/users/${this.uid}/main`).collection(store)},
@@ -395,7 +401,7 @@ let remT;function remoteChanged(){clearTimeout(remT);remT=setTimeout(async()=>{i
 function b64ToBlob(dataUrl){const [h,b]=dataUrl.split(',');const mime=(h.match(/data:([^;]+)/)||[])[1]||'';const bin=atob(b);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:mime})}
 
 /* الحالة في الذاكرة: نسخة من القاعدة */
-const S={classes:[],students:[],attendance:[],assessments:[],scores:[],events:[],courses:[],chapters:[],topics:[],files:[],marks:[],plans:[],profile:{}};
+const S={classes:[],students:[],attendance:[],assessments:[],scores:[],events:[],courses:[],chapters:[],topics:[],files:[],marks:[],plans:[],evidence:[],profile:{}};
 async function loadAll(){for(const k of DATA)S[k]=await DB.all(k);S.profile=(await DB.get('meta','profile'))||{};if(ART||WEB)S.files=S.files.filter(f=>!f.path);}
 let saveTimer;
 function saving(on){const el=$('#savestate');if(!el)return;if(on){el.classList.add('saving');el.querySelector('span').textContent='جارٍ الحفظ…'}else{clearTimeout(saveTimer);saveTimer=setTimeout(()=>{el.classList.remove('saving');el.querySelector('span').textContent='كل التغييرات محفوظة'},250)}}
@@ -483,6 +489,8 @@ const NAV=[
   {r:'track',t:'المتابعة والأوسمة',i:'participation'},
   {r:'grades',t:'التقويم والدرجات',i:'grades'},
   {r:'plans',t:'الخطط العلاجية',i:'alert'},
+  {sec:'ملف الإنجاز'},
+  {r:'portfolio',t:'شواهد الأداء الوظيفي',i:'note'},
   {sec:'التنظيم'},
   {r:'calendar',t:'التقويم والمواعيد',i:'calendar'},
   {r:'settings',t:'الإعدادات والنسخ الاحتياطي',i:'settings'},
@@ -539,6 +547,7 @@ function wireSearch(){
       ...S.files.filter(f=>m(f.name)).map(f=>({h:`#/topic/${f.topicId}`,t:f.name,k:'ملف · '+(S.topics.find(t=>t.id===f.topicId)?.title||''),i:'file'})),
       ...EL.filter(e=>m(e.ar)||e.s.toLowerCase()===t).slice(0,4).map(e=>({h:`#/lab/atom/${e.z}`,t:`${e.ar} (${e.s})`,k:'عنصر · نموذج الذرة',i:'atom'})),
       ...Object.entries(MOLS).filter(([k,x])=>m(x.name)||m(x.f)||m(k)).map(([k,x])=>({h:`#/lab/mol/${k}`,t:`${x.name} ${x.f}`,k:'جزيء ثلاثي الأبعاد',i:'molecule'})),
+      ...S.evidence.filter(x=>m(x.title)||m(x.strategy)||m(x.goal)).map(x=>({h:`#/portfolio/${x.el}`,t:x.title,k:'شاهد أداء · '+(elOf(x.el)?.t||''),i:'note'})),
       ...NAV.filter(n=>n.t&&m(n.t)).map(n=>({h:'#/'+n.r,t:n.t,k:'صفحة',i:n.i})),
     ].slice(0,12);sel=0;
     box.innerHTML=items.length?items.map((x,i)=>`<a href="${x.h}" class="${i===0?'sel':''}">${ico(x.i,26)}<span>${esc(x.t)}</span><span class="kind">${esc(x.k)}</span></a>`).join(''):`<div class="empty" style="padding:14px">لا توجد نتائج لـ «${esc(q.value)}»</div>`;
@@ -959,10 +968,10 @@ PAGES.track={title:'المتابعة والأوسمة',render(v,cls){
   v.innerHTML=`<div class="toolbar"><select class="input" id="c" style="width:auto">${classOptions(cid)}</select>
     <div class="wknav"><button class="btn btn-ghost btn-sm" id="pw">→</button><span id="wkl"></span><button class="btn btn-ghost btn-sm" id="nw">←</button></div>
     <select class="input" id="so" style="width:auto"><option value="name">ترتيب أبجدي</option><option value="week">الأعلى هذا الأسبوع</option><option value="total">الأعلى إجمالاً</option></select><span class="grow"></span>
-    <button class="btn btn-primary" id="scan">${ico('students',20)} مسح باركود</button><button class="btn btn-ghost" id="cards">🖨️ بطاقات الباركود</button></div>
+    <button class="btn btn-primary" id="scan">${ico('students',20)} مسح باركود</button><button class="btn btn-ghost" id="cards">🖨️ بطاقات الباركود</button><button class="btn btn-ghost" id="toev">📁 شاهد أداء</button></div>
    <div id="podium"></div><div class="glass card"><div class="muted" style="font-size:13px;margin-bottom:10px">اضغط الرمز يُسجَّل فوراً لليوم. 🏆 تميز الأسبوع مرة واحدة لكل طالب أسبوعياً (+٣). ↶ يتراجع عن آخر تسجيل اليوم.</div><div class="mk-legend">${MK.map(m=>`<span><b>${m.e}</b> ${m.t} <small>${m.v>0?'+':''}${fmtNum(m.v)}</small></span>`).join('')}</div><div id="grid" class="tgrid"></div></div>`;
   $('#so',v).value=sort;
-  const draw=()=>{$('#wkl',v).textContent='الأسبوع: '+weekLabel(wk);$('#nw',v).disabled=wk>=weekOf(today());
+  const draw=()=>{if(!$('#wkl',v))return;$('#wkl',v).textContent='الأسبوع: '+weekLabel(wk);$('#nw',v).disabled=wk>=weekOf(today());
     const st=Stats.studentsOf(cid).map(s=>{const all=Track.of(s.id);const w=all.filter(m=>m.wk===wk);return{s,info:Track.info(s),w,wPts:Track.pts(w),wc:Track.counts(w),tPts:Track.pts(all)}});
     if(!st.length){$('#grid',v).innerHTML=emptyState('students','لا يوجد طلاب في هذا الفصل','',`<a class="btn btn-primary" href="#/students">إضافة طلاب</a>`);$('#podium',v).innerHTML='';return}
     st.sort(sort==='week'?(a,b)=>b.wPts-a.wPts||a.s.name.localeCompare(b.s.name,'ar'):sort==='total'?(a,b)=>b.tPts-a.tPts:(a,b)=>a.s.name.localeCompare(b.s.name,'ar'));
@@ -976,7 +985,7 @@ PAGES.track={title:'المتابعة والأوسمة',render(v,cls){
     if(b.dataset.undo){await undoMark(sid);draw();return}const k=b.dataset.k;if(!k)return;const r=await addMark(sid,k);if(r>0)floatPts(b,(MKK[k].v>0?'+':'')+fmtNum(MKK[k].v),MKK[k].v<0);draw()});
   $('#c',v).onchange=e=>{cid=e.target.value;SS.setItem('eksir-tc',cid);draw()};$('#so',v).onchange=e=>{sort=e.target.value;SS.setItem('eksir-ts',sort);draw()};
   $('#pw',v).onclick=()=>{wk=addDays(wk,-7);draw()};$('#nw',v).onclick=()=>{if(wk<weekOf(today())){wk=addDays(wk,7);draw()}};
-  $('#scan',v).onclick=()=>scanStudent(quickMark);$('#cards',v).onclick=()=>printCards(Stats.studentsOf(cid).sort((a,b)=>a.name.localeCompare(b.name,'ar')));
+  $('#scan',v).onclick=()=>scanStudent(quickMark);$('#toev',v).onclick=()=>evFromTrack(cid);$('#cards',v).onclick=()=>printCards(Stats.studentsOf(cid).sort((a,b)=>a.name.localeCompare(b.name,'ar')));
   draw();
 }};
 
@@ -1022,7 +1031,7 @@ PAGES.plan={title:'خطة علاجية',render(v,id){
   const p=S.plans.find(x=>x.id===id);const s=p&&S.students.find(x=>x.id===p.studentId);if(!p||!s){v.innerHTML=emptyState('grades','الخطة غير موجودة','','<a class="btn btn-ghost" href="#/plans">الخطط العلاجية</a>');return}
   const now=Stats.student(s.id);const cmp=(a,b,lbl)=>`<div class="cmp"><small>${lbl}</small><div><span class="muted">قبل</span> <b>${fmtPct(a)}</b></div><div><span class="muted">الآن</span> <b class="${b!=null&&a!=null?(b>=a?'up':'down'):''}">${fmtPct(b)}</b></div></div>`;
   const persist=async()=>{await save('plans',p)};
-  const draw=()=>{v.innerHTML=`<div class="toolbar"><a href="#/plans" class="btn btn-ghost btn-sm">→ الخطط العلاجية</a><a href="#/student/${s.id}" class="btn btn-ghost btn-sm">ملف الطالب</a><div class="grow"></div><button class="btn btn-primary btn-sm" id="print">🖨️ طباعة الخطة</button><button class="btn btn-danger btn-sm" id="del">${svgI.trash} حذف</button></div>
+  const draw=()=>{v.innerHTML=`<div class="toolbar"><a href="#/plans" class="btn btn-ghost btn-sm">→ الخطط العلاجية</a><a href="#/student/${s.id}" class="btn btn-ghost btn-sm">ملف الطالب</a><div class="grow"></div><button class="btn btn-ghost btn-sm" id="toev">📁 أضفها لملف الإنجاز</button><button class="btn btn-primary btn-sm" id="print">🖨️ طباعة الخطة</button><button class="btn btn-danger btn-sm" id="del">${svgI.trash} حذف</button></div>
    <div class="glass card" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:16px"><div class="avatar" style="width:60px;height:60px;font-size:22px;border-radius:18px;background:${avColor(s.name)}">${esc(initials(s.name))}</div><div style="flex:1;min-width:200px"><div style="font-size:20px;font-weight:700">خطة علاجية: ${esc(s.name)}</div><div class="muted">${esc(Stats.className(s.classId))} · بدأت ${fmtDate(p.created)}</div></div>
     <div class="cmps">${cmp(p.before?.avg,now.avg,'المتوسط')}${cmp(p.before?.att,now.att.presentRate??null,'الحضور')}${cmp(p.before?.part,now.part,'المشاركة')}</div>
     <select class="input" id="status" style="width:auto"><option value="active">نشطة</option><option value="improved">مكتملة — تحسّن الطالب</option><option value="refer">مكتملة — بحاجة لتحويل/دعم إضافي</option></select></div>
@@ -1049,7 +1058,7 @@ PAGES.plan={title:'خطة علاجية',render(v,id){
     $('#af',v).onclick=async()=>{const t=$('#fn',v).value.trim();if(!t)return;p.follow.push({date:$('#fd',v).value||today(),note:t});p.follow.sort((a,b)=>a.date.localeCompare(b.date));await persist();draw();toast('حُفظت ملاحظة المتابعة')};
     $$('[data-df]',v).forEach(b=>b.onclick=async()=>{p.follow.splice(+b.dataset.df,1);await persist();draw()});
     $('#del',v).onclick=async()=>{if(await confirmBox('حذف الخطة',`سيتم حذف الخطة العلاجية للطالب «${esc(s.name)}».`)){await remove('plans',p.id);toast('حُذفت الخطة');nav('#/plans')}};
-    $('#print',v).onclick=()=>printPlan(p,s)};
+    $('#print',v).onclick=()=>printPlan(p,s);$('#toev',v).onclick=()=>evFromPlan(p,s)};
   draw()}};
 function printPlan(p,s){const now=Stats.student(s.id);const tch=S.profile.teacher||'';const sch=S.profile.school||'';const st={active:'نشطة',improved:'مكتملة — تحسّن الطالب',refer:'مكتملة — بحاجة لتحويل/دعم إضافي'}[p.status];
   printHTML('خطة علاجية — '+s.name,`<div class="hd"><div><h1>خطة علاجية فردية — مادة الكيمياء</h1><div class="muted">${esc(sch)}</div></div><div class="muted">تاريخ البدء: ${fmtDate(p.created)}<br>المراجعة: ${p.review?fmtDate(p.review):'—'}</div></div>
@@ -1178,7 +1187,7 @@ PAGES.settings={title:'الإعدادات والنسخ الاحتياطي',rende
     if(h.hash!==auth.hash)return toast('كلمة المرور الحالية غير صحيحة','bad');if(d.n1!==d.n2)return toast('كلمتا المرور غير متطابقتين','bad');
     await setMeta('auth',await hashPw(d.n1));e.target.reset();toast('تم تغيير كلمة المرور')};
   if($('#exp',v))$('#exp',v).onclick=async()=>{toast('جارٍ تجهيز النسخة…');const data={app:'eksir',version:2,exported:new Date().toISOString(),profile:S.profile};DATA.forEach(k=>data[k]=S[k]);
-    data.blobs=[];for(const f of S.files){const r=await DB.get('blobs',f.id);if(r)data.blobs.push({id:f.id,data:await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(r.blob)})})}
+    data.blobs=[];for(const f of [...S.files,...S.evidence.flatMap(x=>x.files||[])]){const r=await DB.get('blobs',f.id);if(r)data.blobs.push({id:f.id,data:await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(r.blob)})})}
     const b=new Blob([JSON.stringify(data)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`إكسير-نسخة-احتياطية-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
     LS.setItem('eksir-lastbackup',Date.now());toast('تم تنزيل النسخة الاحتياطية');route()};
   $('#imp',v).onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.app!=='eksir')throw 0;
@@ -1326,7 +1335,7 @@ PAGES.topic={title:id=>S.topics.find(t=>t.id===id)?.title||'موضوع',render(v
   v.innerHTML=`<div class="toolbar"><a href="#/course/${c?.id}" class="btn btn-ghost btn-sm">→ ${esc(c?.name||'')}</a><span class="muted" style="font-size:13px">الفصل ${fmtNum(ch?.n)}: ${esc(ch?.title||'')}</span><div class="grow"></div>
     ${sib[ix-1]?`<a class="btn btn-ghost btn-sm" href="#/topic/${sib[ix-1].id}">→ السابق</a>`:''}${sib[ix+1]?`<a class="btn btn-ghost btn-sm" href="#/topic/${sib[ix+1].id}">التالي ←</a>`:''}</div>
    <div class="glass card" style="display:flex;gap:16px;align-items:center;margin-bottom:16px;flex-wrap:wrap;--cc:${c?.color}"><div class="float">${ico(topicIcon(t),72)}</div><div style="flex:1;min-width:200px"><div class="muted" style="font-size:13px">الدرس <bdi dir="ltr">${esc(t.code||'')}</bdi></div><div style="font-size:24px;font-weight:700">${esc(t.title)}</div>${t.done?`<span class="pill good">✓ أُنجز ${fmtDate(t.done)}</span>`:''}</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ${t.fav?'btn-primary':'btn-ghost'}" id="fav">${t.fav?'★ في المفضلة':'☆ أضف للمفضلة'}</button><button class="btn ${t.done?'btn-ghost':'btn-primary'}" id="done">${t.done?'إلغاء الإنجاز':'✓ تم شرحه'}</button><button class="btn btn-ghost btn-sm" id="edit">${svgI.edit}</button><button class="btn btn-danger btn-sm" id="del">${svgI.trash}</button></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ${t.fav?'btn-primary':'btn-ghost'}" id="fav">${t.fav?'★ في المفضلة':'☆ أضف للمفضلة'}</button><button class="btn ${t.done?'btn-ghost':'btn-primary'}" id="done">${t.done?'إلغاء الإنجاز':'✓ تم شرحه'}</button><button class="btn btn-ghost" id="toev" title="سجّل تنفيذ الدرس شاهداً في ملف الإنجاز">📁 شاهد أداء</button><button class="btn btn-ghost btn-sm" id="edit">${svgI.edit}</button><button class="btn btn-danger btn-sm" id="del">${svgI.trash}</button></div></div>
    <div class="grid row2"><div class="glass card"><h3>${ico('file',26)} ملفات الموضوع <span class="pill info">${fmtNum(files.length)}</span><label class="btn btn-primary btn-sm more" style="margin-inline-start:auto">${svgI.plus} رفع ملفات<input type="file" id="up" multiple hidden></label></h3>
       <div class="drop" id="drop">${ico('backup',40)}<div>اسحب الملفات وأفلتها هنا</div><div class="muted" style="font-size:12px">PDF · Word · PowerPoint · Excel · صور · فيديو — حتى ٥٠٠ م.ب للملف</div></div>
       <div id="fl" style="margin-top:10px">${files.length?fileList(files):''}</div></div>
@@ -1338,6 +1347,7 @@ PAGES.topic={title:id=>S.topics.find(t=>t.id===id)?.title||'موضوع',render(v
     ${(t.links||[]).some(l=>l.kind==='sim')?`<div class="sims">${t.links.map((l,i)=>l.kind!=='sim'?'':`<div class="glass sim" data-sim="${i}">${ico('beaker',44)}<div style="flex:1"><b>${esc(l.title.replace('محاكاة: ',''))}</b><div class="muted" style="font-size:12px">PhET · بالعربية · تحتاج إنترنت</div></div><button class="btn btn-primary btn-sm">▶ تشغيل</button><button class="btn btn-danger btn-sm" data-dl="${i}" title="إزالة">${svgI.trash}</button></div>`).join('')}</div>`:((LAB_LINKS[t.courseId+':'+t.code]||[]).length?'':'<div class="muted" style="font-size:13px">لا توجد محاكاة لهذا الدرس بعد. أضف رابط محاكاة من الخانة تحت.</div>')}
     <form id="sf" style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><input class="input" name="title" placeholder="اسم المحاكاة / التجربة الافتراضية" style="flex:1;min-width:140px"><input class="input" name="url" placeholder="رابط المحاكاة https://…" dir="ltr" style="flex:2;min-width:160px" required><button class="btn btn-ghost btn-sm">إضافة محاكاة</button></form></div>`;
   const cur=()=>S.topics.find(x=>x.id===id);
+  $('#toev',v).onclick=()=>evFromTopic(t);
   $('#fav',v).onclick=async()=>{await save('topics',{...cur(),fav:!cur().fav});toast(cur().fav?'أُضيف للمفضلة':'أُزيل من المفضلة');route()};
   $('#done',v).onclick=async()=>{await save('topics',{...cur(),done:cur().done?null:today()});toast(cur().done?'سُجّل الدرس منجزاً':'أُلغي الإنجاز');route()};
   $('#edit',v).onclick=()=>topicForm(t);
@@ -1628,6 +1638,152 @@ function renderAuth(mode,msg){
 async function enter(){unlocked=true;SS.setItem('eksir-u','1');await seedCurriculum();await seedResources();await seedLocalPpt();await seedLocalLib();await fixResourceLinks();await loadAll();shell();resetIdle();route()}
 
 /* ================= التشغيل ================= */
+/* ================= ملف الإنجاز: سجل توثيق شواهد الأداء الوظيفي ================= */
+/* العناصر الأحد عشر ومؤشراتها منقولة من موقع ملف المعلم (sites.google.com/view/a0546487744) */
+const PF_SITE='https://sites.google.com/view/a0546487744/%D8%A7%D9%84%D8%B5%D9%81%D8%AD%D8%A9-%D8%A7%D9%84%D8%B1%D8%A6%D9%8A%D8%B3%D9%8A%D8%A9';
+const PF_EL=[
+ {id:'duties',n:1,t:'أداء الواجبات الوظيفية',e:'🏛️',c:'#0f9b8e',d:'الالتزام بتطبيق الأنظمة وقواعد السلوك الوظيفي وأخلاقيات التعليم.',
+  ind:['الالتزام بالأنظمة وقواعد السلوك الوظيفي وأخلاقيات التعليم','تعزيز الانتماء والولاء الوطني والمحافظة على القيم الوطنية','المحافظة على سرية البيانات والمعلومات','الالتزام بالأنظمة واللوائح والسياسات المعمول بها'],drive:'https://drive.google.com/drive/folders/19D8Zzx9fUSTHCiMQ5VqvopQtbTcsCPoZ'},
+ {id:'community',n:2,t:'التفاعل مع المجتمع المهني',e:'🤝',c:'#2563eb',d:'المشاركة في مجتمعات التعلم المهنية والتطوير المهني.',
+  ind:['التعلم المستمر: التطوير المهني وورش العمل والدورات والمؤتمرات','التعاون والتواصل: بناء شبكات مهنية وتبادل الأفكار ومواجهة التحديات التعليمية','الإسهام في التطوير: الأبحاث وتطوير المناهج ودعم السياسات التعليمية','الإرشاد والتوجيه: دعم المعلمين الجدد ومشاركة الخبرات','التفكير الناقد لتحسين الممارسات وبناء بيئة تعزز التعلم المستمر'],drive:'https://drive.google.com/drive/folders/1VxT1_5n0O0UnsiWxLV-ACURHTe9Z4a1-'},
+ {id:'parents',n:3,t:'التفاعل مع أولياء الأمور',e:'👨‍👦',c:'#7c3aed',d:'التواصل مع أولياء الأمور وإشراكهم في متابعة أبنائهم.',
+  ind:['التواصل الفعّال مع أولياء الأمور','إطلاع أولياء الأمور على مستوى أبنائهم وتقدمهم','إشراك أولياء الأمور في الخطط العلاجية والإثرائية'],drive:'https://drive.google.com/drive/folders/1bU28HrC89kGWp6BYUgbgpSADuW1y7GhK'},
+ {id:'strategies',n:4,t:'التنويع في استراتيجيات التدريس',e:'🧩',c:'#db2777',d:'قدرة المعلم على استخدام أساليب وطرائق تدريس مناسبة لتعزيز عملية التعلم.',
+  ind:['استخدام استراتيجيات تدريس مناسبة للموقف التعليمي','استخدام استراتيجيات تدريس مناسبة لحاجات وميول المتعلمين','استخدام استراتيجيات تنمّي القدرة على التفكير والإبداع','استخدام استراتيجيات تنمّي مهارات الحوار والمناقشة'],drive:'https://drive.google.com/drive/folders/1EHlieYn8K2daQgYemBZiibVJ5p4nZcV0'},
+ {id:'results',n:5,t:'تحسين نتائج المتعلمين',e:'📈',c:'#ea580c',d:'تقديم الإفادة والتغذية الراجعة التي ترفع مستوى المتعلمين.',
+  ind:['تحديد أهداف ومعايير واضحة ليعرف المتعلمون ما يُتوقع منهم','تقديم إفادة سريعة ومحددة فور ملاحظة الأداء','تكييف الإفادة وفق الاحتياجات الفردية','تعزيز ثقة المتعلمين ودافعيتهم للتطور','استخدام التقنية لتقديم الإفادة بطرق مبتكرة'],drive:'https://drive.google.com/drive/folders/1DFPpNtymicvYTcx2TpPB1a5vLJ7wGONb'},
+ {id:'plan',n:6,t:'إعداد وتنفيذ خطة التعلم',e:'🗂️',c:'#0891b2',d:'إعداد خطة التعلم وتنفيذها بما يتواءم مع تشخيص واقع المتعلمين.',
+  ind:['إعداد خطة التعلم وفق السياسات المنظمة وبما يتواءم مع تشخيص واقع المتعلمين','تحقيق الأهداف التعليمية وعناصر المواد المسندة','التخطيط للأنشطة الصفية وغير الصفية','المشاركة في إعداد وتنفيذ الأنشطة الصفية وغير الصفية','مراعاة الخصائص النفسية للمرحلة العمرية'],drive:'https://drive.google.com/drive/folders/1dH7BRogyUI9cCx5hksdqr2rsw35aInc4'},
+ {id:'tech',n:7,t:'توظيف تقنيات ووسائل التعلم المناسبة',e:'💻',c:'#4f46e5',d:'توظيف التقنيات والوسائل التعليمية لتحقيق الأهداف بفاعلية.',
+  ind:['تنويع تقنيات ووسائل التعلم لتحقيق الأهداف التعليمية بفاعلية','مراعاة الفروق الفردية لتيسير نقل الخبرات بوضوح','استخدام التقنيات والوسائل المناسبة لحاجات وأنماط المتعلمين','تنمية التأمل والملاحظة والتفكير العلمي لحل المشكلات'],drive:'https://drive.google.com/drive/folders/1Zec5NAwNHnmCfwZTglO7udQawohMoMZz'},
+ {id:'env',n:8,t:'تهيئة البيئة التعليمية',e:'🌱',c:'#059669',d:'توفير بيئة تعليمية آمنة ومحفّزة.',
+  ind:['توفير بيئة آمنة تشجع على التعلم وتدعم النمو الشخصي والأكاديمي','توفير بيئة تحقق التوازن النفسي وتتسم بالاحترام المتبادل','تمكين المتعلمين من التعبير عن أنفسهم ومشاركة أفكارهم','إثارة دافعية المتعلمين بالتنويع في أساليب التعلم'],drive:'https://drive.google.com/drive/folders/1OllC72NhZewIwr3jOSrH0IYyTO1wo_6r'},
+ {id:'class',n:9,t:'الإدارة الصفية',e:'🧭',c:'#ca8a04',d:'تنظيم الصف وضبط التفاعل بين المتعلمين.',
+  ind:['مراعاة الفروق الفردية بين المتعلمين','توجيه المتعلمين لتطبيق القوانين والتعليمات الصفية','تعزيز الانضباط وتنظيم التفاعل والتواصل بين المتعلمين','تنظيم الطلاب بما يناسب الموقف الصفي'],drive:'https://drive.google.com/drive/folders/1I5F0_xAyDaJa_x3j4HPNiuxE25Rc3VtE'},
+ {id:'analysis',n:10,t:'تحليل نتائج المتعلمين وتشخيص مستوياتهم',e:'🔬',c:'#be123c',d:'تحليل النتائج وتقديم الملاحظات والتغذية الراجعة.',
+  ind:['تنويع مصادر التقييم لتقليل التحيز','قياس الأهداف قصيرة وطويلة المدى مع مراعاة الفروق الفردية','تقديم ملاحظات حول فاعلية التدريس والمناهج','تقديم ملاحظات للمتعلمين حول مواطن القوة والضعف','تقديم تغذية راجعة بنّاءة لتحسين الأداء'],drive:'https://drive.google.com/drive/folders/1clWQT6gS0hDsW3piCU4oWzTnQNOmv2UN'},
+ {id:'assess',n:11,t:'تنويع أساليب التقويم',e:'📝',c:'#475569',d:'استخدام أساليب وأدوات تقويم متنوعة (قبلي، تكويني، ختامي).',
+  ind:['معرفة أساليب وأدوات التقييم المتنوعة','استخدام مصادر متنوعة للتقييم: الملاحظة، الاستبانات، التقارير الذاتية، تحليل النتائج','مراعاة الفروق الفردية أثناء التقويم وتقديم التغذية الراجعة','الاستفادة من نتائج التقويم في تحسين الأداء باستمرار','استخدام التقويم القبلي (التشخيصي)','استخدام التقويم التكويني لمتابعة التقدم','استخدام التقويم الختامي لقياس تحقق الأهداف'],drive:'https://drive.google.com/drive/folders/1AW7SmE2sGLITuyJrzlTAwVtPS6zB3ghZ'},
+];
+const EV_TYPES={strategy:{t:'تنفيذ استراتيجية',e:'🧩',el:'strategies'},lesson:{t:'درس / تحضير',e:'📘',el:'plan'},report:{t:'تقرير',e:'📄',el:'analysis'},activity:{t:'نشاط / فعالية',e:'🎯',el:'plan'},
+  course:{t:'دورة / ورشة تدريبية',e:'🎓',el:'community'},visit:{t:'زيارة / تبادل خبرات',e:'👥',el:'community'},parent:{t:'تواصل مع ولي أمر',e:'📞',el:'parents'},
+  test:{t:'اختبار / أداة تقويم',e:'📝',el:'assess'},remedial:{t:'خطة علاجية / إثرائية',e:'🩹',el:'results'},cert:{t:'شهادة / شكر',e:'🏅',el:'duties'},other:{t:'أخرى',e:'📎',el:''}};
+const STRATEGIES=['التعلم التعاوني','العصف الذهني','فكّر — زاوج — شارك','الاستقصاء العلمي','حل المشكلات','التعلم القائم على المشروع','الصف المقلوب','خرائط المفاهيم','المحطات العلمية','التجربة العملية / العرض العملي','المختبر الافتراضي (المحاكاة)','الجكسو (التعلم بالأحجية)','الرؤوس المرقمة','القبعات الست','K-W-L (الجدول الذاتي)','التعلم باللعب','لعب الأدوار','المناقشة والحوار','التدريس التبادلي','النمذجة','التعلم بالأقران','السؤال الذهبي','بطاقات الخروج','التعلم المدمج','الخرائط الذهنية','دورة التعلم الخماسية (5E)','التنبؤ — الملاحظة — التفسير (POE)','شكل V'];
+const elOf=id=>PF_EL.find(e=>e.id===id);
+const evCount=id=>S.evidence.filter(x=>x.el===id).length;
+const pfInfo=()=>({teacher:S.profile.teacher||'',spec:S.profile.spec||'كيمياء',principal:S.profile.principal||'',school:S.profile.school||'ثانوية مجمع الخليج',edu:S.profile.edu||'إدارة التعليم بمنطقة القصيم',term:S.profile.term||''});
+
+PAGES.portfolio={title:'ملف الإنجاز',render(v,elId){
+  if(elId&&elOf(elId))return pfElement(v,elOf(elId));
+  const I=pfInfo();const covered=PF_EL.filter(e=>evCount(e.id)).length;const total=S.evidence.length;
+  const recent=S.evidence.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.created-a.created).slice(0,6);
+  v.innerHTML=`<div class="glass card pf-cover"><div class="pf-moe">${ico('book',54)}<div><div style="font-size:12px" class="muted">المملكة العربية السعودية · وزارة التعليم · ${esc(I.edu)} · ${esc(I.school)}</div><div style="font-size:13px;font-weight:600;color:var(--brand)">سجل توثيق</div><div style="font-size:26px;font-weight:800">شواهد الأداء الوظيفي</div><div class="muted">المعلم: <b style="color:var(--text)">${esc(I.teacher)}</b> · تخصص ${esc(I.spec)} · مدير المدرسة: ${esc(I.principal)}</div></div></div>
+     <div class="pf-stats"><div>${ring(covered/PF_EL.length*100,{size:110,label:'عناصر موثّقة'})}</div><div class="muted" style="font-size:13px;line-height:2">${fmtNum(covered)} من ${fmtNum(PF_EL.length)} عنصراً فيها شواهد<br>${fmtNum(total)} شاهد مسجّل</div></div>
+     <div class="pf-acts"><button class="btn btn-primary" id="add">${svgI.plus} إضافة شاهد</button><button class="btn btn-ghost" id="prn">🖨️ طباعة الملف كاملاً</button><button class="btn btn-ghost" id="cov">✏️ بيانات الغلاف</button><a class="btn btn-ghost" href="${PF_SITE}" target="_blank" rel="noopener">🌐 موقع ملفي على قوقل</a></div></div>
+   <div class="pf-grid">${PF_EL.map(e=>{const n=evCount(e.id);return `<a class="glass pf-el" href="#/portfolio/${e.id}" style="--ec:${e.c}"><div class="pf-n">${fmtNum(e.n)}</div><div class="pf-e">${e.e}</div><div class="pf-t">${esc(e.t)}</div><div class="muted" style="font-size:12px">${esc(e.d)}</div><div class="pf-c">${n?`<span class="pill good">${fmtNum(n)} شاهد</span>`:'<span class="pill warn">لا شواهد بعد</span>'}</div></a>`}).join('')}</div>
+   <div class="glass card" style="margin-top:16px"><h3>🕘 آخر الشواهد</h3>${recent.length?evList(recent,true):emptyState('note','لم تُضف شواهد بعد','اضغط «إضافة شاهد»، أو أضف من صفحة الدرس أو الخطة العلاجية أو المتابعة')}</div>`;
+  $('#add',v).onclick=()=>evEdit({});$('#prn',v).onclick=()=>printPortfolio();$('#cov',v).onclick=pfCoverEdit;wireEvList(v);
+}};
+function pfCoverEdit(){const I=pfInfo();
+  modal(`<h2>بيانات غلاف ملف الإنجاز</h2><form id="f">${[['teacher','اسم المعلم',I.teacher],['spec','التخصص',I.spec],['school','المدرسة',I.school],['edu','إدارة التعليم',I.edu],['principal','مدير المدرسة',I.principal],['term','العام الدراسي / الفصل',I.term]].map(([k,l,val])=>`<div class="field"><label>${l}</label><input class="input" name="${k}" value="${esc(val)}"></div>`).join('')}
+   <div class="actions"><button class="btn btn-primary">حفظ</button><button type="button" class="btn btn-ghost" data-close>إلغاء</button></div></form>`,(o,close)=>{$('#f',o).onsubmit=async e=>{e.preventDefault();S.profile={...S.profile,...formData(e.target)};await setMeta('profile',S.profile);close();toast('تم حفظ بيانات الغلاف');route()}})}
+function pfElement(v,e){const list=S.evidence.filter(x=>x.el===e.id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.created-a.created);
+  const hit=e.ind.map((_,i)=>list.filter(x=>(x.ind||[]).includes(i)).length);
+  v.innerHTML=`<div class="toolbar"><a href="#/portfolio" class="btn btn-ghost btn-sm">→ ملف الإنجاز</a><div class="grow"></div>${PF_EL.filter(x=>x.n===e.n-1||x.n===e.n+1).map(x=>`<a class="btn btn-ghost btn-sm" href="#/portfolio/${x.id}">${x.n<e.n?'→ السابق':'التالي ←'}</a>`).join('')}</div>
+   <div class="glass card" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:16px;border-inline-start:6px solid ${e.c}"><div style="font-size:54px">${e.e}</div><div style="flex:1;min-width:220px"><div class="muted" style="font-size:13px">العنصر ${fmtNum(e.n)} من ${fmtNum(PF_EL.length)}</div><div style="font-size:23px;font-weight:800">${esc(e.t)}</div><div class="muted">${esc(e.d)}</div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" id="add">${svgI.plus} إضافة شاهد</button><button class="btn btn-ghost" id="prn">🖨️ طباعة العنصر</button><a class="btn btn-ghost" href="${e.drive}" target="_blank" rel="noopener">📂 مجلد الشواهد في Drive</a></div></div>
+   <div class="grid row2" style="grid-template-columns:minmax(260px,1fr) 2fr"><div class="glass card"><h3>🎯 المؤشرات</h3><div class="list">${e.ind.map((t,i)=>`<div class="li"><span class="pill ${hit[i]?'good':''}" style="min-width:34px;justify-content:center">${hit[i]?'✓ '+fmtNum(hit[i]):fmtNum(i+1)}</span><div style="flex:1;font-size:14px">${esc(t)}</div></div>`).join('')}</div><div class="muted" style="font-size:12px;margin-top:8px">✓ = عدد الشواهد التي ربطتها بالمؤشر.</div></div>
+    <div class="glass card"><h3>📁 الشواهد <span class="pill info">${fmtNum(list.length)}</span></h3><div class="drop" id="drop">${ico('backup',36)}<div>اسحب ملفات (صور، PDF، Word…) وأفلتها هنا لإنشاء شاهد جديد بها</div></div><div style="margin-top:10px">${list.length?evList(list):emptyState('note','لا شواهد في هذا العنصر بعد','')}</div></div></div>`;
+  $('#add',v).onclick=()=>evEdit({el:e.id});$('#prn',v).onclick=()=>printPortfolio([e.id]);
+  const d=$('#drop',v);d.onclick=()=>evEdit({el:e.id});d.ondragover=x=>{x.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');
+  d.ondrop=x=>{x.preventDefault();d.classList.remove('over');const fs=[...x.dataTransfer.files];if(fs.length)evEdit({el:e.id,title:fs[0].name.replace(/\.[^.]+$/,'')},fs)};wireEvList(v);
+}
+function evList(list,showEl){return `<div class="list">${list.map(x=>{const ty=EV_TYPES[x.type]||EV_TYPES.other;const el=elOf(x.el);const cl=x.classId&&S.classes.find(c=>c.id===x.classId);
+  return `<div class="li ev" data-ev="${x.id}" style="cursor:pointer"><div class="ev-ic">${ty.e}</div><div style="flex:1;min-width:0"><div style="font-weight:600">${esc(x.title)}</div><div class="muted" style="font-size:12px">${esc(ty.t)}${x.strategy?' · '+esc(x.strategy):''}${x.date?' · '+fmtDate(x.date):''}${cl?' · '+esc(cl.name):''}${showEl&&el?' · '+esc(el.t):''}</div></div>${(x.files||[]).length?`<span class="pill info">📎 ${fmtNum(x.files.length)}</span>`:''}<button class="btn btn-ghost btn-sm" data-pr="${x.id}" title="طباعة تقرير الشاهد">🖨️</button></div>`}).join('')}</div>`}
+function wireEvList(v){$$('[data-ev]',v).forEach(r=>r.onclick=e=>{if(e.target.closest('[data-pr]'))return;evEdit(S.evidence.find(x=>x.id===r.dataset.ev))});
+  $$('[data-pr]',v).forEach(b=>b.onclick=()=>printEvidence(S.evidence.find(x=>x.id===b.dataset.pr)))}
+
+/* نافذة إضافة/تعديل شاهد — تُستدعى من أي صفحة مع بيانات مسبقة */
+function evEdit(pre={},dropped=[]){const isNew=!pre.id;const x={type:'strategy',date:today(),ind:[],files:[],...pre};if(isNew&&!pre.el)x.el=(EV_TYPES[x.type]||{}).el||'strategies';
+  const pending=[...dropped];const removed=[];
+  const topicOpts=()=>S.courses.map(c=>`<optgroup label="${esc(c.name)}">${S.topics.filter(t=>t.courseId===c.id).sort((a,b)=>(S.chapters.find(h=>h.id===a.chapterId)?.n||0)-(S.chapters.find(h=>h.id===b.chapterId)?.n||0)||a.order-b.order).map(t=>`<option value="${t.id}" ${t.id===x.topicId?'selected':''}>${esc(t.title)}</option>`).join('')}</optgroup>`).join('');
+  const close=modal(`<h2>${isNew?'📁 إضافة شاهد أداء':'✏️ تعديل الشاهد'}</h2><form id="f">
+   <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px"><div class="field"><label>نوع الشاهد</label><select class="input" name="type">${Object.entries(EV_TYPES).map(([k,t])=>`<option value="${k}" ${k===x.type?'selected':''}>${t.e} ${t.t}</option>`).join('')}</select></div>
+    <div class="field"><label>التاريخ</label><input class="input" type="date" name="date" value="${esc(x.date)}"></div></div>
+   <div class="field"><label>عنصر الأداء</label><select class="input" name="el">${PF_EL.map(e=>`<option value="${e.id}" ${e.id===x.el?'selected':''}>${fmtNum(e.n)}. ${esc(e.t)}</option>`).join('')}</select></div>
+   <div class="field" id="stw"><label>الاستراتيجية</label><input class="input" name="strategy" list="stl" value="${esc(x.strategy||'')}" placeholder="اختر أو اكتب اسم الاستراتيجية"><datalist id="stl">${STRATEGIES.map(s=>`<option value="${esc(s)}">`).join('')}</datalist></div>
+   <div class="field"><label>عنوان الشاهد</label><input class="input" name="title" value="${esc(x.title||'')}" required placeholder="مثال: تطبيق استراتيجية المحطات العلمية في درس الروابط"></div>
+   <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px"><div class="field"><label>الفصل / الشعبة</label><select class="input" name="classId">${classOptions(x.classId,'— بدون —')}</select></div>
+    <div class="field"><label>الدرس</label><select class="input" name="topicId"><option value="">— بدون —</option>${topicOpts()}</select></div></div>
+   <div class="field"><label>المؤشرات التي يحققها الشاهد</label><div id="inds" class="pf-inds"></div></div>
+   <div class="field"><label>الهدف / الوصف</label><textarea class="input" name="goal" style="min-height:56px" placeholder="الهدف من الشاهد أو وصف مختصر">${esc(x.goal||'')}</textarea></div>
+   <div class="field"><label>إجراءات التنفيذ</label><textarea class="input" name="steps" style="min-height:70px" placeholder="خطوات التنفيذ كما تمت في الحصة">${esc(x.steps||'')}</textarea></div>
+   <div class="field"><label>النتائج والأثر</label><textarea class="input" name="result" style="min-height:56px" placeholder="مثال: تفاعل ٢٥ طالباً، وارتفعت نتيجة التقويم الختامي…">${esc(x.result||'')}</textarea></div>
+   <div class="field"><label>رابط (اختياري)</label><input class="input" name="url" dir="ltr" value="${esc(x.url||'')}" placeholder="https://… (مقطع، ملف Drive، منشور)"></div>
+   <div class="field"><label>الملفات والصور</label><div class="drop" id="fd" style="padding:12px">${ico('backup',30)}<div style="font-size:13px">اسحب الصور والملفات هنا أو اضغط للاختيار</div><input type="file" id="fi" multiple hidden></div><div id="fls" class="list" style="margin-top:6px"></div></div>
+   <div class="actions"><button class="btn btn-primary">${isNew?'حفظ الشاهد':'حفظ التعديل'}</button>${isNew?'':`<button type="button" class="btn btn-ghost" id="pr">🖨️ طباعة التقرير</button><button type="button" class="btn btn-danger" id="del">${svgI.trash} حذف</button>`}<button type="button" class="btn btn-ghost" data-close>إلغاء</button></div></form>`,(o,close)=>{
+    $('.modal',o).style.width='min(760px,100%)';const f=$('#f',o);
+    const drawInds=()=>{const e=elOf(f.el.value);$('#inds',o).innerHTML=e.ind.map((t,i)=>`<label class="pf-ind"><input type="checkbox" value="${i}" ${(x.ind||[]).includes(i)&&x.el===e.id?'checked':''}> ${esc(t)}</label>`).join('')};
+    const stw=()=>{$('#stw',o).style.display=f.type.value==='strategy'||f.strategy.value?'':'none'};
+    const drawFiles=()=>{const cur=(x.files||[]).filter(z=>!removed.includes(z.id));$('#fls',o).innerHTML=[...cur.map(z=>`<div class="li">${fileBadge(z)}<div style="flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(z.name)}</div><button type="button" class="btn btn-ghost btn-sm" data-open="${z.id}">فتح</button><button type="button" class="iconbtn" data-rm="${z.id}" title="حذف">×</button></div>`),
+      ...pending.map((z,i)=>`<div class="li">${fileBadge({name:z.name,kind:fileKind(z.name)})}<div style="flex:1;font-size:13px">${esc(z.name)} <span class="pill info" style="font-size:11px">جديد</span></div><button type="button" class="iconbtn" data-rp="${i}">×</button></div>`)].join('');
+      $$('[data-rm]',o).forEach(b=>b.onclick=()=>{removed.push(b.dataset.rm);drawFiles()});$$('[data-rp]',o).forEach(b=>b.onclick=()=>{pending.splice(+b.dataset.rp,1);drawFiles()});
+      $$('[data-open]',o).forEach(b=>b.onclick=()=>evOpenFile(x.files.find(z=>z.id===b.dataset.open)))};
+    drawInds();stw();drawFiles();
+    f.el.onchange=()=>{x.ind=[];x.el=f.el.value;drawInds()};
+    f.type.onchange=()=>{const d=EV_TYPES[f.type.value].el;if(d&&isNew&&!pre.el){f.el.value=d;x.el=d;x.ind=[];drawInds()}stw()};
+    const fd=$('#fd',o),fi=$('#fi',o);fd.onclick=e=>{if(e.target!==fi)fi.click()};fi.onchange=()=>{pending.push(...fi.files);fi.value='';drawFiles()};
+    fd.ondragover=e=>{e.preventDefault();fd.classList.add('over')};fd.ondragleave=()=>fd.classList.remove('over');fd.ondrop=e=>{e.preventDefault();fd.classList.remove('over');pending.push(...e.dataTransfer.files);drawFiles()};
+    if($('#pr',o))$('#pr',o).onclick=()=>printEvidence(x);
+    if($('#del',o))$('#del',o).onclick=async()=>{close();if(await confirmBox('حذف شاهد',`هل تريد حذف «${esc(x.title)}» وملفاته نهائياً؟`)){await DB.delMany('blobs',(x.files||[]).map(z=>z.id));await remove('evidence',x.id);toast('تم حذف الشاهد');route()}};
+    f.onsubmit=async e=>{e.preventDefault();const d=formData(f);if(!d.title)return toast('اكتب عنوان الشاهد','bad');
+      const big=pending.find(z=>z.size>MAX_FILE);if(big)return toast(`«${big.name}» أكبر من ٥٠٠ م.ب`,'bad');
+      if(pending.length&&!DB.db)return toast('رفع الملفات غير متاح في هذا المتصفح','bad');
+      const files=(x.files||[]).filter(z=>!removed.includes(z.id));
+      try{saving(true);for(const z of pending){const id=uid();await DB.put('blobs',{id,blob:z});files.push({id,name:z.name,size:z.size,type:z.type,kind:fileKind(z.name),added:Date.now()})}
+        if(removed.length)await DB.delMany('blobs',removed);}catch(err){toast('تعذّر حفظ بعض الملفات — قد تكون مساحة التخزين ممتلئة','bad')}
+      const ind=$$('#inds input:checked',o).map(c=>+c.value);
+      const obj={...x,...d,strategy:d.type==='strategy'||d.strategy?d.strategy:'',ind,files,id:x.id||uid(),created:x.created||Date.now(),updated:Date.now()};
+      await save('evidence',obj);close();toast(isNew?'تمت إضافة الشاهد إلى ملف الإنجاز ✔':'تم حفظ التعديل');route()};
+  });return close}
+async function evOpenFile(z){if(!z)return;const rec=await DB.get('blobs',z.id);if(!rec){toast('الملف غير موجود على هذا الجهاز','bad');return}
+  if(ART){try{const d=await window.claude.use('downloads');await d.save({filename:z.name,data:rec.blob})}catch(e){toast('لم يتم فتح الملف','bad')}return}
+  const url=URL.createObjectURL(rec.blob);const a=document.createElement('a');a.href=url;a.target='_blank';if(!/^(image|application\/pdf|video|audio|text)/.test(z.type||''))a.download=z.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+
+/* ---------- الطباعة: تقرير شاهد واحد، أو الملف كاملاً ---------- */
+async function evImages(x){const out=[];for(const z of (x.files||[]).filter(z=>z.kind==='image')){const r=await DB.get('blobs',z.id);if(r)out.push(await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(r.blob)}))}return out}
+const PF_CSS=`<style>.pfh{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #0f9b8e;padding-bottom:8px;margin-bottom:12px;font-size:12px;line-height:1.7}.pfh b{font-size:13px}.pft{text-align:center;margin:8px 0 14px}.pft h1{font-size:22px;color:#0f6d64}.pft div{font-size:13px;color:#4f6573}
+ .imgs{display:grid;grid-template-columns:repeat(2,1fr);gap:6mm;margin-top:8px}.imgs img{width:100%;max-height:80mm;object-fit:cover;border-radius:6px;border:1px solid #cfdde4}.pg{break-after:page}.cv{height:255mm;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border:3px solid #0f9b8e;border-radius:16px;gap:10px;box-sizing:border-box}.cv h1{font-size:40px;color:#0f6d64}.cv .s{font-size:22px}
+ td.k{width:28%;background:#f1f8f7;font-weight:700}ul{margin:4px 0;padding-inline-start:20px}</style>`;
+function pfHead(){const I=pfInfo();return `<div class="pfh"><div>المملكة العربية السعودية<br>وزارة التعليم<br>${esc(I.edu)}<br><b>${esc(I.school)}</b></div><div style="text-align:left">سجل توثيق شواهد الأداء الوظيفي<br>المعلم: ${esc(I.teacher)}<br>التخصص: ${esc(I.spec)}${I.term?'<br>'+esc(I.term):''}</div></div>`}
+function pfSig(){const I=pfInfo();return `<div class="sig"><span>المعلم: ${esc(I.teacher)}<br><br>التوقيع: ..................</span><span>مدير المدرسة: ${esc(I.principal)}<br><br>التوقيع: ..................</span></div>`}
+function evTable(x){const ty=EV_TYPES[x.type]||EV_TYPES.other;const e=elOf(x.el);const cl=x.classId&&S.classes.find(c=>c.id===x.classId);const tp=x.topicId&&S.topics.find(t=>t.id===x.topicId);const cs=tp&&S.courses.find(c=>c.id===tp.courseId);
+  const ind=(x.ind||[]).map(i=>e?.ind[i]).filter(Boolean);
+  const rows=[['عنصر الأداء',e?`${fmtNum(e.n)}. ${esc(e.t)}`:''],['نوع الشاهد',esc(ty.t)],['الاستراتيجية',esc(x.strategy||'')],['المادة / الدرس',tp?`${esc(cs?.name||'')} — ${esc(tp.title)}`:''],['الفصل / الشعبة',cl?esc(cl.name)+` (${fmtNum(Stats.studentsOf(cl.id).length)} طالباً)`:''],['التاريخ',x.date?`${fmtDate(x.date)} — ${fmtHijri(x.date)}`:''],
+    ['المؤشرات المحققة',ind.length?`<ul>${ind.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''],['الهدف / الوصف',esc(x.goal||'').replace(/\n/g,'<br>')],['إجراءات التنفيذ',esc(x.steps||'').replace(/\n/g,'<br>')],['النتائج والأثر',esc(x.result||'').replace(/\n/g,'<br>')],
+    ['المرفقات',(x.files||[]).length?(x.files.map(z=>esc(z.name)).join('، ')):''],['رابط',x.url?`<span dir="ltr">${esc(x.url)}</span>`:'']].filter(r=>r[1]);
+  return `<table>${rows.map(([k,val])=>`<tr><td class="k">${k}</td><td>${val}</td></tr>`).join('')}</table>`}
+async function printEvidence(x){if(!x)return;const ty=EV_TYPES[x.type]||EV_TYPES.other;const imgs=await evImages(x);
+  printHTML(x.title,`${PF_CSS}${pfHead()}<div class="pft"><h1>تقرير ${esc(ty.t)}</h1><div>${esc(x.title)}</div></div>${evTable(x)}${imgs.length?`<h2>الصور والشواهد</h2><div class="imgs">${imgs.slice(0,6).map(s=>`<img src="${s}">`).join('')}</div>`:''}${pfSig()}`)}
+async function printPortfolio(only){const I=pfInfo();const els=only?PF_EL.filter(e=>only.includes(e.id)):PF_EL;toast('جارٍ تجهيز الملف للطباعة…');
+  let body=PF_CSS;
+  if(!only)body+=`<div class="cv pg"><div style="font-size:15px;line-height:1.8">المملكة العربية السعودية<br>وزارة التعليم<br>${esc(I.edu)}<br>${esc(I.school)}</div><div class="s" style="margin-top:20px">سجل توثيق</div><h1>شواهد الأداء الوظيفي</h1><div class="s" style="margin-top:20px">المعلم / ${esc(I.teacher)}<br>تخصص ${esc(I.spec)}</div><div class="s">مدير المدرسة / ${esc(I.principal)}</div>${I.term?`<div>${esc(I.term)}</div>`:''}</div>
+   <div class="pg">${pfHead()}<div class="pft"><h1>الفهرس</h1></div><table><tr><th>م</th><th>عنصر الأداء</th><th>عدد الشواهد</th></tr>${PF_EL.map(e=>`<tr><td>${fmtNum(e.n)}</td><td>${esc(e.t)}</td><td>${fmtNum(evCount(e.id))}</td></tr>`).join('')}</table></div>`;
+  for(const e of els){const list=S.evidence.filter(x=>x.el===e.id).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+    body+=`<div class="pg">${pfHead()}<div class="pft"><h1>${fmtNum(e.n)}. ${esc(e.t)}</h1><div>${esc(e.d)}</div></div><h2>المؤشرات</h2><ul>${e.ind.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><h2>الشواهد (${fmtNum(list.length)})</h2>${list.length?'':'<p class="muted">لا توجد شواهد مسجلة لهذا العنصر.</p>'}`;
+    for(const x of list){const imgs=await evImages(x);body+=`<div style="break-inside:avoid;margin-bottom:10px"><h2 style="color:#10222e">${(EV_TYPES[x.type]||EV_TYPES.other).e} ${esc(x.title)}</h2>${evTable(x)}${imgs.length?`<div class="imgs">${imgs.slice(0,4).map(s=>`<img src="${s}">`).join('')}</div>`:''}</div>`}
+    body+=`${pfSig()}</div>`}
+  printHTML('ملف الإنجاز — '+I.teacher,body)}
+
+/* ---------- إضافة شاهد مباشرة من صفحات التطبيق ---------- */
+function evFromTopic(t){const c=S.courses.find(x=>x.id===t.courseId);evEdit({type:'strategy',el:'strategies',topicId:t.id,title:`تنفيذ درس «${t.title}»`,goal:c?`${c.name} — ${t.title}`:''})}
+function evFromPlan(p,s){const st=Stats.student(s.id);
+  evEdit({type:'remedial',el:'results',classId:s.classId,title:`خطة علاجية للطالب ${s.name}`,goal:[...(p.reasons||[]),p.weak?'جوانب الضعف: '+p.weak:''].filter(Boolean).join('\n'),
+    steps:(p.actions||[]).map(a=>(a.done?'✔ ':'• ')+a.t).join('\n'),result:`قبل الخطة: المتوسط ${fmtPct(p.before?.avg)}، الحضور ${fmtPct(p.before?.att)}، المشاركة ${fmtPct(p.before?.part)}\nالآن: المتوسط ${fmtPct(st.avg)}، الحضور ${fmtPct(st.att.presentRate)}، المشاركة ${fmtPct(st.part)}${p.result?'\n'+p.result:''}`,ind:[2,3]})}
+function evFromTrack(cid){const wk=weekOf(today());const list=Stats.studentsOf(cid).map(s=>({s,w:Track.pts(Track.of(s.id).filter(m=>m.wk===wk))})).sort((a,b)=>b.w-a.w);const top=list.filter(x=>x.w>0).slice(0,3);
+  evEdit({type:'activity',el:'env',classId:cid,title:`لوحة التميز الأسبوعي والأوسمة — ${Stats.className(cid)}`,goal:'تحفيز الطلاب بنظام نقاط سلوكية (مشاركة، حفظ، إبداع، إتقان، واجب، تميز أسبوعي) وأوسمة وشهادات، مع باركود لكل طالب لتسجيل النقاط بسرعة.',
+    result:top.length?'متصدرو الأسبوع: '+top.map(x=>`${x.s.name} (${fmtNum(x.w)} نقطة)`).join('، '):'',ind:[0,3]})}
+
 (async function boot(){
   document.documentElement.dataset.theme=LS.getItem('eksir-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
   $('#bootlogo').innerHTML=ico('logo',90);
