@@ -41,7 +41,7 @@
 /* ===== إضافات: حصتي الجاية، الحاسبات، المسابقة، السبورة، المظهر ===== */
 .nl-card{border:1.5px solid var(--brand)}
 .nl-num{width:64px;height:64px;border-radius:18px;background:var(--brand);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.tt td,.tt th{text-align:center;padding:6px}.tt .tt-sel{min-width:120px;padding:6px 8px}.tt-today{background:var(--brand-soft)}
+.tt td,.tt th{text-align:center;padding:6px}.tt .tt-sel{min-width:120px;padding:6px 8px}.tt-today{background:var(--brand-soft)}.tt-brk td{background:var(--warn-soft);font-weight:700;font-size:13px;padding:4px!important}
 .calc-in{font-size:18px;font-family:ui-monospace,Consolas,monospace}
 .calc-ex{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
 .calc-big{font-size:26px;font-weight:800;margin:10px 0;padding:12px 16px;border-radius:14px;background:var(--brand-soft);color:var(--text)}
@@ -3139,9 +3139,21 @@ function arButtons(host,id){const m=MOLS[id];const ql=arQuickLook();
 
 /* ================= جدول الحصص + حصتي الجاية ================= */
 const TT_DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس'];
-const TT_DEF_TIMES=[['07:00','07:45'],['07:45','08:30'],['08:30','09:15'],['09:35','10:20'],['10:20','11:05'],['11:20','12:05'],['12:05','12:50']];
-const ttCfg=()=>{const t=S.profile.tt||{};return{times:t.times&&t.times.length?t.times:TT_DEF_TIMES.map(x=>x.slice()),slots:t.slots||{}}};
-async function ttSave(t){S.profile={...S.profile,tt:t};await setMeta('profile',S.profile)}
+/* أنظمة الدوام: شتوي، صيفي، رمضان (الأوقات قابلة للتعديل لكل نظام) */
+const TT_SYS={
+ winter:{n:'الشتوي',e:'❄️',note:'الشتوي: الأولى ٧:٤٥ والثالثة ٩:٣٥ (بعد الفسحة).',
+  times:[['07:45','08:30'],['08:30','09:15'],['09:35','10:20'],['10:20','11:05'],['11:05','11:50'],['11:50','12:35'],['12:35','13:20']],
+  breaks:[{after:1,t:'الفسحة',from:'09:15',to:'09:35'}]},
+ summer:{n:'الصيفي',e:'☀️',note:'الصيفي: الأولى ٦:٤٥ والرابعة ٩:٢٥ (بعد الفسحة).',
+  times:[['06:45','07:30'],['07:30','08:15'],['08:15','09:00'],['09:25','10:10'],['10:10','10:55'],['10:55','11:40'],['11:40','12:25']],
+  breaks:[{after:2,t:'الفسحة',from:'09:00',to:'09:25'}]},
+ ramadan:{n:'رمضان',e:'🌙',note:'رمضان ١٤٤٧هـ: الأولى ١٠:٠٠ والخروج ١:٤٠.',
+  times:[['10:00','10:35'],['10:35','11:10'],['11:10','11:45'],['11:45','12:20'],['12:35','13:10'],['13:10','13:40']],
+  breaks:[{after:3,t:'الصلاة',from:'12:20',to:'12:35'},{after:5,t:'الخروج',from:'13:40',to:''}]}};
+const ttDefault=k=>JSON.parse(JSON.stringify({times:TT_SYS[k].times,breaks:TT_SYS[k].breaks}));
+const ttCfg=()=>{const t=S.profile.tt||{};const systems={};Object.keys(TT_SYS).forEach(k=>{const u=(t.systems||{})[k];systems[k]=u&&u.times&&u.times.length?{times:u.times,breaks:u.breaks||ttDefault(k).breaks}:ttDefault(k)});
+  const sys=TT_SYS[t.sys]?t.sys:'winter';return{sys,systems,slots:t.slots||{},get times(){return this.systems[this.sys].times},get breaks(){return this.systems[this.sys].breaks}}};
+async function ttSave(t){S.profile={...S.profile,tt:{sys:t.sys,systems:t.systems,slots:t.slots}};await setMeta('profile',S.profile)}
 const toMin=h=>{const [a,b]=String(h||'0:0').split(':').map(Number);return a*60+(b||0)};
 function guessCourse(cid){const c=S.classes.find(x=>x.id===cid);if(!c)return '';const txt=(c.name+' '+(c.grade||'')+' '+(c.subject||'')).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
   const m=txt.match(/كيمياء\s*(\d)/)||txt.match(/(\d)/);if(m){const cr=S.courses.find(x=>x.id==='crs'+m[1]);if(cr)return cr.id}
@@ -3167,19 +3179,23 @@ function nextLessonCard(){const t=ttCfg();const any=Object.values(t.slots).some(
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${tp?`<a class="btn btn-primary btn-sm" href="#/prep/${tp.id}">📝 التحضير</a><a class="btn btn-ghost btn-sm" href="#/topic/${tp.id}">📘 الدرس وملفاته</a>`:''}<a class="btn btn-ghost btn-sm" href="#/attendance/${c.id}">✅ الحضور</a><a class="btn btn-ghost btn-sm" href="#/classroom/${c.id}">🎲 أدوات الحصة</a><button class="btn btn-ghost btn-sm" onclick="openBoard()">📽️ وضع السبورة</button><a class="btn btn-ghost btn-sm" href="#/timetable">🗓️ الجدول</a></div></div>`}
 PAGES.timetable={title:'جدول الحصص',render(v){const t=ttCfg();const today_=new Date().getDay();
   const cell=(d,i)=>{const sl=t.slots[d+'-'+i]||{};return `<select class="input tt-sel" data-k="${d}-${i}"><option value="">—</option>${S.classes.map(c=>`<option value="${c.id}" ${sl.cid===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`};
-  v.innerHTML=`<div class="glass card"><h3>🗓️ جدول حصصي الأسبوعي <span class="muted" style="font-size:13px;font-weight:400">يُحفظ تلقائياً</span></h3>
+  const brk=i=>(t.breaks||[]).filter(b=>b.after===i).map(b=>`<tr class="tt-brk"><td colspan="${TT_DAYS.length+2}">${b.t==='الصلاة'?'🕌':'☕'} ${esc(b.t)} <span dir="ltr">${b.from}${b.to?' – '+b.to:''}</span></td></tr>`).join('');
+  v.innerHTML=`<div class="glass card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0;flex:1">🗓️ جدول حصصي الأسبوعي <span class="muted" style="font-size:13px;font-weight:400">يُحفظ تلقائياً</span></h3>
+     <span class="muted" style="font-size:13px">نظام الدوام:</span><div class="seg tt-sys">${Object.entries(TT_SYS).map(([k,x])=>`<button data-sys="${k}" class="${k===t.sys?'on':''}">${x.e} ${x.n}</button>`).join('')}</div></div>
    ${S.classes.length?'':`<div style="margin-bottom:10px">${emptyState('classes','أضف فصولك أولاً','','<a class="btn btn-primary" href="#/classes">الفصول</a>')}</div>`}
-   <div style="overflow:auto"><table class="tbl tt"><thead><tr><th>الحصة</th><th>الوقت</th>${TT_DAYS.map((d,i)=>`<th class="${i===today_?'tt-today':''}">${d}</th>`).join('')}</tr></thead><tbody>
-   ${t.times.map((tm,i)=>`<tr><td style="font-weight:700">${fmtNum(i+1)}</td><td><input class="input tt-t" type="time" data-i="${i}" data-p="0" value="${tm[0]}" style="width:105px"> <input class="input tt-t" type="time" data-i="${i}" data-p="1" value="${tm[1]}" style="width:105px"></td>${TT_DAYS.map((d,di)=>`<td class="${di===today_?'tt-today':''}">${cell(di,i)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-   <div class="toolbar" style="margin-top:10px"><button class="btn btn-ghost btn-sm" id="addp">${svgI.plus} حصة</button><button class="btn btn-ghost btn-sm" id="remp">حذف آخر حصة</button><span class="grow"></span><button class="btn btn-ghost btn-sm" id="prt">🖨️ طباعة الجدول</button></div>
-   <div class="muted" style="font-size:12px;margin-top:6px">المقرر يُستنتج من اسم الفصل (مثل «كيمياء ٣»)، والدرس الحالي من «خطة توزيع المنهج»، وإن لم تُضبط الخطة فأول درس لم يُشرح بعد.</div></div>
+   <div style="overflow:auto"><table class="tbl tt"><thead><tr><th>الحصة</th><th>الوقت (${TT_SYS[t.sys].n})</th>${TT_DAYS.map((d,i)=>`<th class="${i===today_?'tt-today':''}">${d}</th>`).join('')}</tr></thead><tbody>
+   ${t.times.map((tm,i)=>`<tr><td style="font-weight:700">${fmtNum(i+1)}</td><td style="white-space:nowrap"><input class="input tt-t" type="time" data-i="${i}" data-p="0" value="${tm[0]}" style="width:105px"> <input class="input tt-t" type="time" data-i="${i}" data-p="1" value="${tm[1]}" style="width:105px"></td>${TT_DAYS.map((d,di)=>`<td class="${di===today_?'tt-today':''}">${cell(di,i)}</td>`).join('')}</tr>${brk(i)}`).join('')}</tbody></table></div>
+   <div class="toolbar" style="margin-top:10px"><button class="btn btn-ghost btn-sm" id="addp">${svgI.plus} حصة</button><button class="btn btn-ghost btn-sm" id="remp">حذف آخر حصة</button><button class="btn btn-ghost btn-sm" id="rst">↺ الأوقات الافتراضية لـ${TT_SYS[t.sys].n}</button><span class="grow"></span><button class="btn btn-ghost btn-sm" id="prt">🖨️ طباعة الجدول</button></div>
+   <div class="muted" style="font-size:12px;margin-top:6px">الفصول في الجدول واحدة لكل الأنظمة، وتغيير النظام يغيّر الأوقات فقط. ${TT_SYS[t.sys].note||''} المقرر يُستنتج من اسم الفصل، والدرس الحالي من «خطة توزيع المنهج».</div></div>
    <div style="margin-top:16px">${nextLessonCard()}</div>`;
-  const persist=async()=>{await ttSave(t);$('.nl-card',v)?.replaceWith(Object.assign(document.createElement('div'),{innerHTML:nextLessonCard()}).firstElementChild||document.createElement('div'))};
+  const persist=async()=>{await ttSave(t);const old=$('.nl-card',v);if(old){const d=document.createElement('div');d.innerHTML=nextLessonCard();old.replaceWith(d.firstElementChild||d)}};
+  $$('[data-sys]',v).forEach(b=>b.onclick=async()=>{t.sys=b.dataset.sys;await ttSave(t);toast('نظام الدوام: '+TT_SYS[t.sys].n);route()});
   $$('.tt-sel',v).forEach(s=>s.onchange=async()=>{const k=s.dataset.k;if(s.value)t.slots[k]={cid:s.value,crs:guessCourse(s.value)};else delete t.slots[k];await persist()});
   $$('.tt-t',v).forEach(s=>s.onchange=async()=>{t.times[+s.dataset.i][+s.dataset.p]=s.value;await persist()});
-  $('#addp',v).onclick=async()=>{const l=t.times[t.times.length-1]||['07:00','07:45'];const e=toMin(l[1]);const f=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');t.times.push([f(e),f(e+45)]);await ttSave(t);route()};
-  $('#remp',v).onclick=async()=>{if(t.times.length<=1)return;const i=t.times.length-1;if(!await confirmBox('حذف حصة',`حذف الحصة ${fmtNum(i+1)} من كل الأيام؟`,'حذف'))return;t.times.pop();Object.keys(t.slots).forEach(k=>{if(k.endsWith('-'+i))delete t.slots[k]});await ttSave(t);route()};
-  $('#prt',v).onclick=()=>{const nm=id=>esc(S.classes.find(c=>c.id===id)?.name||'');printHTML('جدول الحصص',`<h1>جدول حصص ${esc(S.profile.teacher||'')}</h1><div class="muted">${esc(S.profile.school||'')} · ${esc(S.profile.term||'')}</div><table><tr><th>الحصة</th>${TT_DAYS.map(d=>`<th>${d}</th>`).join('')}</tr>${t.times.map((tm,i)=>`<tr><td><b>${fmtNum(i+1)}</b><br><small>${tm[0]}–${tm[1]}</small></td>${TT_DAYS.map((d,di)=>`<td>${nm((t.slots[di+'-'+i]||{}).cid)}</td>`).join('')}</tr>`).join('')}</table>`,{landscape:true})};
+  $('#addp',v).onclick=async()=>{const l=t.times[t.times.length-1]||['07:00','07:45'];const e=toMin(l[1]);const f=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');t.times.push([f(e),f(e+toMin(l[1])-toMin(l[0]))]);await ttSave(t);route()};
+  $('#remp',v).onclick=async()=>{if(t.times.length<=1)return;const i=t.times.length-1;if(!await confirmBox('حذف حصة',`حذف الحصة ${fmtNum(i+1)} من أوقات ${TT_SYS[t.sys].n}؟`,'حذف'))return;t.times.pop();await ttSave(t);route()};
+  $('#rst',v).onclick=async()=>{if(!await confirmBox('الأوقات الافتراضية',`إرجاع أوقات ${TT_SYS[t.sys].n} إلى الأوقات الافتراضية؟ الفصول في الجدول لا تتغير.`,'إرجاع'))return;t.systems[t.sys]=ttDefault(t.sys);await ttSave(t);route()};
+  $('#prt',v).onclick=()=>{const nm=id=>esc(S.classes.find(c=>c.id===id)?.name||'');printHTML('جدول الحصص',`<h1>جدول حصص ${esc(S.profile.teacher||'')} (${TT_SYS[t.sys].n})</h1><div class="muted">${esc(S.profile.school||'')} · ${esc(S.profile.term||'')}</div><table><tr><th>الحصة</th>${TT_DAYS.map(d=>`<th>${d}</th>`).join('')}</tr>${t.times.map((tm,i)=>`<tr><td><b>${fmtNum(i+1)}</b><br><small>${tm[0]}–${tm[1]}</small></td>${TT_DAYS.map((d,di)=>`<td>${nm((t.slots[di+'-'+i]||{}).cid)}</td>`).join('')}</tr>${(t.breaks||[]).filter(b=>b.after===i).map(b=>`<tr><td colspan="${TT_DAYS.length+1}" style="text-align:center;background:#f1f5f9">${esc(b.t)} ${b.from}${b.to?' – '+b.to:''}</td></tr>`).join('')}`).join('')}</table>`,{landscape:true})};
 }};
 
 /* ================= الحاسبات الكيميائية ================= */
