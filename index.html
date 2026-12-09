@@ -342,6 +342,22 @@ svg.barcode{max-width:100%;height:auto}
 .nr-done td{background:rgba(16,185,129,.10)}
 .arcam{position:fixed;inset:0;z-index:9999;background:#000}.arcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.arcam.nocam{background:radial-gradient(circle,#1e293b,#020617)}.arcam .arstage{position:absolute;inset:0}.arcam .arstage canvas{width:100%;height:100%}
 .arcam .arbar{position:absolute;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;padding:10px 14px;border-radius:16px;flex-wrap:wrap}.arcam .armsg{position:absolute;top:20px;left:20px;right:20px;text-align:center;color:#fff;font-size:15px}
+
+.nav-grp .nav-items{display:none}.nav-grp.open .nav-items{display:block}
+.nav-tog{display:flex;width:100%;align-items:center;background:none;border:0;cursor:pointer;text-align:start;border-radius:10px;font-size:12px;font-weight:600;padding:9px 12px 5px}
+.nav-tog:hover{color:var(--text)}.nav-tog i{margin-inline-start:auto;font-style:normal;font-size:11px;opacity:.7}.nav-tog i::before{content:'◂'}.nav-grp.open .nav-tog i::before{content:'▾'}
+.nav-fixed{margin-top:6px;border-top:1px solid var(--glass-border);padding-top:6px}
+.nav a{position:relative}.nav a .nfav{margin-inline-start:auto;background:none;border:0;cursor:pointer;color:var(--text3);font-size:15px;opacity:0;padding:0 2px;transition:opacity .15s}
+.nav a:hover .nfav,.nav a .nfav.on{opacity:.75}.nav a .nfav.on{color:#f59e0b}
+.nav-favs{padding-bottom:4px;border-bottom:1px solid var(--glass-border);margin-bottom:2px}
+@media (pointer:coarse){.nav a .nfav{opacity:.45}}
+.kpis-more>summary{cursor:pointer;color:var(--text2);font-size:13px;padding:10px 4px;list-style:none}.kpis-more>summary::before{content:'＋ '}.kpis-more[open]>summary::before{content:'－ '}
+@media (min-width:861px) and (max-width:1400px) and (pointer:coarse){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;right:0;top:0;bottom:0;width:290px;z-index:90;transform:translateX(105%);transition:transform .3s;background:var(--glass-strong)}
+  .sidebar.open{transform:none;box-shadow:-20px 0 60px rgba(0,0,0,.25)}
+  .menu-btn{display:grid}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="إكسير"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icon-180.png"></head>
@@ -553,47 +569,68 @@ function wireCharts(root){$$('.chart',root).forEach(ch=>{const tip=$('.tip',ch);
 
 /* ================= الهيكل والتنقل ================= */
 const NAV=[
-  {sec:'الرئيسية'},
+  {sec:'الرئيسية',g:'home'},
   {r:'dashboard',t:'لوحة التحكم',i:'dash'},
   {r:'timetable',t:'جدول الحصص',i:'calendar'},
-  {sec:'المقرر'},
-  {r:'library',t:'مكتبة المقرر',i:'book'},
-  {r:'lab',t:'المختبر التفاعلي',i:'atom'},
-  {r:'calc',t:'الحاسبات الكيميائية',i:'scale'},
-  {r:'ions',t:'مختبر الصيغ الأيونية',i:'beaker'},
-  {r:'cards',t:'بطاقات المراجعة',i:'book'},
-  {r:'experiments',t:'بطاقات التجارب',i:'beaker'},
-  {r:'preps',t:'تحضير الدروس',i:'file'},
-  {r:'pacing',t:'خطة توزيع المنهج',i:'calendar'},
-  {r:'bank',t:'بنك الأسئلة والاختبارات',i:'light'},
-  {r:'omr',t:'التصحيح الآلي بالكاميرا',i:'grades'},
-  {sec:'الطلاب والفصول'},
-  {r:'classes',t:'الفصول الدراسية',i:'classes'},
-  {r:'students',t:'الطلاب',i:'students'},
+  {r:'calendar',t:'التقويم والمواعيد',i:'calendar'},
+  {sec:'الحصة اليومية',g:'day'},
   {r:'attendance',t:'الحضور والمشاركة',i:'attendance'},
   {r:'seats',t:'خريطة المقاعد',i:'classes'},
+  {r:'classroom',t:'أدوات الحصة',i:'bolt'},
   {r:'track',t:'المتابعة والأوسمة',i:'participation'},
+  {r:'contest',t:'مسابقة الفرق',i:'participation'},
+  {sec:'المقرر والتحضير',g:'course'},
+  {r:'library',t:'مكتبة المقرر',i:'book'},
+  {r:'preps',t:'تحضير الدروس',i:'file'},
+  {r:'pacing',t:'خطة توزيع المنهج',i:'calendar'},
+  {r:'cards',t:'بطاقات المراجعة',i:'book'},
+  {sec:'المختبر',g:'lab'},
+  {r:'lab',t:'المختبر التفاعلي',i:'atom'},
+  {r:'experiments',t:'بطاقات التجارب',i:'beaker'},
+  {r:'ions',t:'مختبر الصيغ الأيونية',i:'beaker'},
+  {r:'calc',t:'الحاسبات الكيميائية',i:'scale'},
+  {sec:'الاختبارات والدرجات',g:'assess'},
+  {r:'bank',t:'بنك الأسئلة والاختبارات',i:'light'},
+  {r:'omr',t:'التصحيح الآلي بالكاميرا',i:'grades'},
   {r:'grades',t:'التقويم والدرجات',i:'grades'},
   {r:'period',t:'درجات الفترة لنور',i:'scale'},
+  {sec:'الطلاب',g:'stu'},
+  {r:'classes',t:'الفصول الدراسية',i:'classes'},
+  {r:'students',t:'الطلاب',i:'students'},
   {r:'plans',t:'الخطط العلاجية',i:'alert'},
-  {r:'classroom',t:'أدوات الحصة',i:'bolt'},
-  {r:'contest',t:'مسابقة الفرق',i:'participation'},
   {r:'parents',t:'التواصل مع أولياء الأمور',i:'link'},
+  {sec:'التقارير والإنجاز',g:'rep'},
   {r:'reports',t:'التقارير',i:'scale'},
   {r:'weekly',t:'التقرير الأسبوعي',i:'file'},
-  {r:'platforms',t:'مدرستي ونور',i:'classes'},
-  {sec:'ملف الإنجاز'},
   {r:'portfolio',t:'شواهد الأداء الوظيفي',i:'note'},
-  {sec:'التنظيم'},
-  {r:'calendar',t:'التقويم والمواعيد',i:'calendar'},
+  {r:'platforms',t:'مدرستي ونور',i:'classes'},
+  {sec:'',g:'set'},
   {r:'settings',t:'الإعدادات والنسخ الاحتياطي',i:'settings'},
 ];
+const NAV_ALIAS={student:'students',class:'classes',assessment:'grades',course:'library',topic:'library',quiz:'bank',prep:'preps',experiment:'experiments'};
+function navGet(k,d){try{return JSON.parse(LS.getItem(k))||d}catch(e){return d}}
+function navFavs(){return navGet('eksir-navfav',['attendance','seats','classroom'])}
+function navHTML(){
+  const favs=navFavs().map(r=>NAV.find(n=>n.r===r)).filter(Boolean),open=navGet('eksir-navopen',[]);
+  const item=(n,isF)=>`<a href="#/${n.r}" data-r="${n.r}">${ico(n.i)}<span>${n.t}</span><button class="nfav${isF?' on':''}" data-f="${n.r}" title="${isF?'إزالة من المفضلة':'إضافة للمفضلة'}">${isF?'★':'☆'}</button></a>`;
+  let h=favs.length?`<div class="nav-sec">★ المفضلة</div><div class="nav-favs">${favs.map(n=>item(n,1)).join('')}</div>`:'';
+  let g=null,buf=[];const fl=()=>{if(!g)return;h+=g.sec?`<div class="nav-grp${open.includes(g.g)?' open':''}" data-g="${g.g}"><button class="nav-sec nav-tog" data-tg="${g.g}">${g.sec}<i></i></button><div class="nav-items">${buf.join('')}</div></div>`:`<div class="nav-grp open nav-fixed">${buf.join('')}</div>`;buf=[]};
+  NAV.forEach(n=>{if(n.sec!=null){fl();g=n}else buf.push(item(n,favs.includes(n)))});fl();return h}
+function renderNav(){const nv=$('#sidebar .nav');if(!nv)return;nv.innerHTML=navHTML();markNav()}
+function markNav(){const page=window.__navPage||'dashboard',key=NAV_ALIAS[page]||page;
+  $$('.nav a').forEach(a=>a.classList.toggle('active',a.dataset.r===key));
+  const a=$(`.nav-grp a[data-r="${key}"]`);const gp=a&&a.closest('.nav-grp');if(gp&&!gp.classList.contains('open')){gp.classList.add('open')}}
+function wireNav(){const nv=$('#sidebar .nav');nv.addEventListener('click',e=>{
+  const f=e.target.closest('[data-f]');if(f){e.preventDefault();e.stopPropagation();let fv=navFavs();const r=f.dataset.f;fv=fv.includes(r)?fv.filter(x=>x!==r):[...fv,r];LS.setItem('eksir-navfav',JSON.stringify(fv));renderNav();toast(fv.includes(r)?'أُضيفت للمفضلة':'أُزيلت من المفضلة');return}
+  const t=e.target.closest('[data-tg]');if(t){const gp=t.parentElement;gp.classList.toggle('open');LS.setItem('eksir-navopen',JSON.stringify($$('.nav-grp.open[data-g]').map(x=>x.dataset.g)));return}
+  if(e.target.closest('a'))$('#sidebar').classList.remove('open')})}
+
 function shell(){
   const theme=document.documentElement.dataset.theme;
   $('#root').innerHTML=`<div class="app">
    <aside class="sidebar glass" id="sidebar">
      <div class="brand">${ico('logo',46)}<div><div class="name">إكسير</div><div class="tag">منصة معلم الكيمياء</div></div></div>
-     <nav class="nav">${NAV.map(n=>n.sec?`<div class="nav-sec">${n.sec}</div>`:`<a href="#/${n.r}" data-r="${n.r}">${ico(n.i)}<span>${n.t}</span></a>`).join('')}</nav>
+     <nav class="nav">${navHTML()}</nav>
      <div class="side-foot">${ART?'بياناتك محفوظة في حسابك وتتزامن بين أجهزتك':'البيانات محفوظة على هذا الجهاز'}</div>
    </aside>
    <main class="main">
@@ -612,6 +649,7 @@ function shell(){
   $('#platBtn').onclick=platMenu;$('#boardBtn').onclick=()=>openBoard();
   $('#themeBtn').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;LS.setItem('eksir-theme',t);$('#themeBtn').innerHTML=t==='dark'?svgI.sun:svgI.moon};
   $('#lockBtn').onclick=()=>lock();
+  wireNav();
   $('#menuBtn').onclick=e=>{e.stopPropagation();$('#sidebar').classList.toggle('open')};
   document.addEventListener('click',e=>{if(!e.target.closest('#sidebar'))$('#sidebar')?.classList.remove('open')});
   wireSearch();
@@ -621,7 +659,7 @@ function route(){
   document.querySelectorAll('.overlay').forEach(o=>o.remove());
   const [r,...args]=(CUR.replace(/^#\/?/,'')||'dashboard').split('/');
   const page=PAGES[r]?r:'dashboard';
-  $$('.nav a').forEach(a=>a.classList.toggle('active',a.dataset.r===page||(page==='student'&&a.dataset.r==='students')||(page==='class'&&a.dataset.r==='classes')||(page==='assessment'&&a.dataset.r==='grades')||((page==='course'||page==='topic')&&a.dataset.r==='library')||({quiz:'bank',prep:'preps',experiment:'experiments'}[page]===a.dataset.r)));
+  window.__navPage=page;markNav();
   if(window.__view){window.__view.destroy();window.__view=null}
   const v=$('#view');v.className='view';void v.offsetWidth;v.innerHTML='';
   const p=PAGES[page];$('#pageTitle').textContent=typeof p.title==='function'?p.title(...args):p.title;
@@ -647,7 +685,7 @@ function wireSearch(){
       ...S.quizzes.filter(z=>m(z.title)).map(z=>({h:`#/quiz/${z.id}`,t:z.title,k:'اختبار قصير · '+Stats.className(z.classId),i:'light'})),
       ...S.questions.filter(q=>m(q.text)).slice(0,4).map(q=>({h:'#/bank',t:q.text.slice(0,60),k:'سؤال في البنك',i:'light'})),
       ...S.evidence.filter(x=>m(x.title)||m(x.strategy)||m(x.goal)).map(x=>({h:`#/portfolio/${x.el}`,t:x.title,k:'شاهد أداء · '+(elOf(x.el)?.t||''),i:'note'})),
-      ...NAV.filter(n=>n.t&&m(n.t)).map(n=>({h:'#/'+n.r,t:n.t,k:'صفحة',i:n.i})),
+      ...NAV.filter(n=>n.r&&m(n.t)).map(n=>({h:'#/'+n.r,t:n.t,k:'صفحة',i:n.i})),
     ].slice(0,12);sel=0;
     box.innerHTML=items.length?items.map((x,i)=>`<a href="${x.h}" class="${i===0?'sel':''}">${ico(x.i,26)}<span>${esc(x.t)}</span><span class="kind">${esc(x.k)}</span></a>`).join(''):`<div class="empty" style="padding:14px">لا توجد نتائج لـ «${esc(q.value)}»</div>`;
     box.classList.add('show')};
@@ -757,23 +795,25 @@ PAGES.dashboard={title:'لوحة التحكم',render(v){
   </div>
   ${fresh?'':nextLessonCard()}
   ${fresh?'':todayTasksCard()}
-  ${bkOld?`<div class="glass card" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;border-color:var(--warn)">${ico('backup',36)}<div style="flex:1">لم تأخذ نسخة احتياطية منذ أكثر من أسبوع. البيانات محفوظة على هذا الجهاز فقط.</div><a class="btn btn-sm btn-ghost" href="#/settings">نسخ احتياطي الآن</a></div>`:''}
+  ${bkOld&&fresh?'':''}
   ${fresh?`<div class="glass card" style="margin-bottom:16px"><h3>${ico('beaker',28)} ابدأ من هنا</h3>
     <div class="phase">١. أضف فصولك الدراسية <button class="btn btn-sm btn-primary" id="startClass">إضافة فصل</button></div>
     <div class="phase">٢. أضف الطلاب (يمكنك لصق القائمة كاملة)</div>
     <div class="phase">٣. سجّل الحضور والدرجات، وستمتلئ هذه اللوحة بالأرقام الحقيقية تلقائياً</div></div>`:''}
   <div class="grid kpis">
     ${kpi('#/students','students',fmtNum(nS),'عدد الطلاب',nC?`في ${fmtNum(nC)} فصل`:'')}
-    ${kpi('#/classes','classes',fmtNum(nC),'الفصول الدراسية','')}
     ${kpi('#/attendance','attendance',fmtPct(att.presentRate),'نسبة الحضور',att.n?`من ${fmtNum(att.n)} تسجيل`:'لم يُسجّل حضور بعد')}
-    ${kpi('#/attendance','absent',fmtPct(att.absentRate),'نسبة الغياب',att.n?`${fmtNum(att.absent)} حالة غياب`:'—')}
     ${kpi('#/grades','grades',fmtPct(avg),'متوسط أداء الطلاب',avg==null?'لا توجد درجات بعد':`من ${fmtNum(S.scores.filter(s=>s.score!==''&&s.score!=null).length)} درجة`)}
-    ${kpi('#/attendance','participation',fmtPct(part),'مستوى المشاركة الصفية',part==null?'لم تُقيّم المشاركة بعد':'متوسط النجوم')}
     ${kpi('#/library','book',`${fmtNum(S.topics.filter(topicDone).length)} / ${fmtNum(S.topics.length)}`,'الدروس المنجزة',S.topics.length?`${fmtPct(S.topics.filter(topicDone).length/S.topics.length*100)} من المقررات`:'')}
+  </div>
+  <details class="kpis-more"><summary>مؤشرات إضافية</summary><div class="grid kpis">
+    ${kpi('#/classes','classes',fmtNum(nC),'الفصول الدراسية','')}
+    ${kpi('#/attendance','absent',fmtPct(att.absentRate),'نسبة الغياب',att.n?`${fmtNum(att.absent)} حالة غياب`:'—')}
+    ${kpi('#/attendance','participation',fmtPct(part),'مستوى المشاركة الصفية',part==null?'لم تُقيّم المشاركة بعد':'متوسط النجوم')}
     ${kpi('#/library','file',fmtNum(S.files.length),'ملفات المكتبة',S.files.length?fmtSize(S.files.reduce((a,f)=>a+f.size,0)):'لم تُرفع ملفات بعد')}
     ${kpi('#/library','participation',fmtNum(S.topics.filter(t=>t.fav).length),'الدروس المفضلة','')}
-  </div>
-  <div class="grid kpis" style="margin-top:16px">${S.courses.slice().sort((a,b)=>a.order-b.order).map(c=>{const p=courseProgress(c.id);return `<a class="glass kpi" href="#/course/${c.id}" style="--cc:${c.color}">${courseIcon(c,48)}<div style="flex:1"><div class="lbl" style="font-weight:700;color:var(--text)">${esc(c.name)}</div><div class="prog" style="margin:6px 0"><i style="width:${p.n?p.done/p.n*100:0}%"></i></div><div class="sub">أُنجز ${fmtNum(p.done)} من ${fmtNum(p.n)} درس</div></div></a>`}).join('')}</div>
+  </div></details>
+  <div class="grid kpis" style="margin-top:8px">${S.courses.slice().sort((a,b)=>a.order-b.order).map(c=>{const p=courseProgress(c.id);return `<a class="glass kpi" href="#/course/${c.id}" style="--cc:${c.color}">${courseIcon(c,48)}<div style="flex:1"><div class="lbl" style="font-weight:700;color:var(--text)">${esc(c.name)}</div><div class="prog" style="margin:6px 0"><i style="width:${p.n?p.done/p.n*100:0}%"></i></div><div class="sub">أُنجز ${fmtNum(p.done)} من ${fmtNum(p.n)} درس</div></div></a>`}).join('')}</div>
   <div class="grid row2" style="margin-top:16px">
     <div class="glass card"><h3>${ico('attendance',26)} نسبة الحضور في آخر أيام التسجيل <a class="more" href="#/attendance">تسجيل</a></h3>
       ${dayData.length?barChart(dayData):emptyState('attendance','لا توجد بيانات حضور بعد','سجّل حضور أول حصة وسيظهر الرسم هنا')}</div>
@@ -793,9 +833,7 @@ PAGES.dashboard={title:'لوحة التحكم',render(v){
       ${clsData.length?barChart(clsData,{h:240,W:340}):emptyState('grades','لا توجد درجات بعد','أنشئ اختباراً من «التقويم والدرجات»')}</div>
   </div>
   <div class="grid row2" style="margin-top:16px"><div class="glass card"><h3>${ico('file',26)} آخر الملفات المضافة <a class="more" href="#/library">المكتبة</a></h3>${S.files.length?fileList(S.files.slice().sort((a,b)=>b.added-a.added).slice(0,5),true):emptyState('file','لا توجد ملفات بعد','افتح أي درس في مكتبة المقرر وارفع ملفاته')}</div>
-   <div class="glass card"><h3>${ico('participation',26)} المفضلة</h3>${S.topics.some(t=>t.fav)?`<div class="topics">${S.topics.filter(t=>t.fav).slice(0,6).map(topicTile).join('')}</div>`:emptyState('participation','لا دروس مفضلة','اضغط ☆ في صفحة أي درس لتثبيته هنا')}</div></div>
-  <div class="glass card" style="margin-top:16px"><h3>${ico('beaker',26)} أقسام قادمة في المراحل التالية</h3>
-    <div class="muted" style="font-size:14px">مختبر الكيمياء التفاعلي والواقع المعزز · الخطط العلاجية · ملف الإنجاز والتقارير. ستظهر بطاقاتها هنا (الخطط النشطة، آخر التجارب) عند بنائها، ولن تُعرض أرقام قبل وجود بيانات حقيقية.</div></div>`;
+   <div class="glass card"><h3>${ico('participation',26)} المفضلة</h3>${S.topics.some(t=>t.fav)?`<div class="topics">${S.topics.filter(t=>t.fav).slice(0,6).map(topicTile).join('')}</div>`:emptyState('participation','لا دروس مفضلة','اضغط ☆ في صفحة أي درس لتثبيته هنا')}</div></div>`;
   wireTasks(v);const qs=$('#qaStudent',v);qs.onclick=()=>studentForm();$('#qaEvent',v).onclick=()=>eventForm();
   const sc=$('#startClass',v);if(sc)sc.onclick=()=>classForm();const a2=$('#addEv2',v);if(a2)a2.onclick=e=>{e.preventDefault();eventForm()};
   $$('.cal .d[data-date]',v).forEach(d=>d.onclick=()=>eventForm({},d.dataset.date));wireFileList(v);
