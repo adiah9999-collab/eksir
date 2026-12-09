@@ -230,7 +230,7 @@ table.tbl{width:100%;border-collapse:collapse}
 .wpts{min-width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:18px;background:linear-gradient(135deg,#10b981,#0f9b8e);color:#fff;box-shadow:0 6px 14px -6px #0f9b8e}.wpts.neg{background:linear-gradient(135deg,#ef4444,#b91c1c)}
 .tcounts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px;min-height:24px}.tcounts span{display:inline-flex;align-items:center;gap:3px;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:13px}.tcounts b{font-size:12px}
 .tcounts.big span{flex-direction:column;border-radius:12px;padding:6px 10px;font-size:20px;min-width:62px}.tcounts.big small{font-size:11px;color:var(--text2)}
-.tbtns{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}.tbtns button{border:1px solid var(--line);background:var(--glass);border-radius:10px;font-size:18px;padding:6px 0;cursor:pointer;transition:transform .1s,background .2s}
+.tbtns{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:4px}.tbtns button{border:1px solid var(--line);background:var(--glass);border-radius:10px;font-size:18px;padding:6px 0;cursor:pointer;transition:transform .1s,background .2s}
 .tbtns button:hover{transform:scale(1.15);background:color-mix(in srgb,var(--mc,#0f9b8e) 18%,transparent)}.tbtns button:active{transform:scale(.9)}.tbtns button.on{background:#fde68a;border-color:#eab308}.tbtns .undo{font-size:16px;color:var(--text2)}
 .mk-legend{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;font-size:13px}.mk-legend small{color:var(--text2)}
 .bdg-row{display:inline-flex;gap:2px;margin-top:2px}.bdg{font-size:14px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}.bdg.more{font-size:11px;color:var(--text2)}
@@ -245,7 +245,7 @@ table.tbl{width:100%;border-collapse:collapse}
 .cmps{display:flex;gap:8px;flex-wrap:wrap}.cmp{border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:12.5px;min-width:96px}.cmp small{color:var(--text2);display:block}.cmp .up{color:var(--good)}.cmp .down{color:var(--bad)}
 .pbar{height:6px;border-radius:9px;background:var(--line);margin-top:6px;overflow:hidden}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#0f9b8e,#10b981)}
 svg.barcode{max-width:100%;height:auto}
-@media (max-width:560px){.tbtns{grid-template-columns:repeat(5,1fr)}.pod{width:96px}}
+@media (max-width:560px){.tbtns{grid-template-columns:repeat(7,1fr)}.pod{width:96px}}
 .stars{display:inline-flex;gap:2px}
 .stars button{border:0;background:none;cursor:pointer;font-size:20px;line-height:1;color:var(--text3);opacity:.45;padding:2px}
 .stars button.on{color:#f2a600;opacity:1}
@@ -349,6 +349,20 @@ svg.barcode{max-width:100%;height:auto}
   .sidebar.open{transform:none;box-shadow:-20px 0 60px rgba(0,0,0,.25)}
   .menu-btn{display:grid}
 }
+
+.att-row .att-pts{grid-column:1/-1;margin-top:2px}
+.att-dp{font-size:12px;font-weight:700;color:var(--good);background:var(--good-soft);padding:1px 8px;border-radius:9px;white-space:nowrap}.att-dp.neg{color:var(--bad);background:var(--bad-soft)}
+.peer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:14px}
+.peer-card{position:relative;border:1px solid var(--line);border-radius:16px;padding:12px 12px 10px;background:var(--glass-strong);display:flex;flex-direction:column;gap:8px}
+.peer-n{position:absolute;top:-10px;inset-inline-start:12px;background:var(--brand);color:#fff;border-radius:10px;font-size:12px;font-weight:700;padding:1px 9px}
+.peer-t,.peer-l{display:grid;grid-template-columns:78px 1fr auto;gap:8px;align-items:center}.peer-t select,.peer-l select{padding:6px 8px;font-size:13px}
+.peer-role{font-size:12px;color:var(--text2);font-weight:600}.peer-t{padding-bottom:6px;border-bottom:1px dashed var(--line)}
+.peer-f{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ask-stage{display:flex;align-items:center;justify-content:center;gap:28px;min-height:150px;flex-wrap:wrap;text-align:center}
+.ask-p{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:18px}.ask-role{font-size:12px;color:var(--text3)}.ask-arrow{font-size:34px;color:var(--brand);transform:scaleX(-1)}
+.ask-q{margin:10px auto;max-width:760px}
+.ls-opts{display:flex;flex-direction:column;gap:10px}.ls-o{border:2px solid var(--line);background:var(--glass-strong);border-radius:14px;padding:14px 16px;font-size:17px;text-align:start;cursor:pointer;transition:border-color .15s,transform .1s}
+.ls-o:hover{border-color:var(--brand)}.ls-o:active{transform:scale(.98)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="إكسير"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icon-180.png"></head>
@@ -568,6 +582,7 @@ const NAV=[
   {r:'attendance',t:'الحضور والمشاركة',i:'attendance'},
   {r:'classroom',t:'أدوات الحصة',i:'bolt'},
   {r:'track',t:'المتابعة والأوسمة',i:'participation'},
+  {r:'peers',t:'التعلم بالأقران',i:'students'},
   {r:'contest',t:'مسابقة الفرق',i:'participation'},
   {sec:'المقرر والتحضير',g:'course'},
   {r:'library',t:'مكتبة المقرر',i:'book'},
@@ -588,6 +603,7 @@ const NAV=[
   {r:'classes',t:'الفصول الدراسية',i:'classes'},
   {r:'students',t:'الطلاب',i:'students'},
   {r:'plans',t:'الخطط العلاجية',i:'alert'},
+  {r:'styles',t:'أنماط التعلم',i:'light'},
   {r:'parents',t:'التواصل مع أولياء الأمور',i:'link'},
   {sec:'التقارير والإنجاز',g:'rep'},
   {r:'reports',t:'التقارير',i:'scale'},
@@ -852,7 +868,7 @@ PAGES.class={title:(id)=>S.classes.find(c=>c.id===id)?.name||'فصل',render(v,i
     <button class="btn btn-ghost btn-sm" id="edit">${svgI.edit} تعديل</button><button class="btn btn-danger btn-sm" id="del">${svgI.trash} حذف الفصل</button></div>
   <div class="grid kpis">${kpi('#/class/'+id,'students',fmtNum(st.length),'طالب','')}${kpi('#/attendance/'+id,'attendance',fmtPct(a.presentRate),'نسبة الحضور',a.n?`${fmtNum(new Set(S.attendance.filter(x=>x.classId===id).map(x=>x.date)).size)} يوم مسجّل`:'')}${kpi('#/grades','grades',fmtPct(Stats.classAvg(id)),'متوسط الأداء',`${fmtNum(asm.length)} أداة تقويم`)}${kpi('#/attendance/'+id,'participation',fmtPct(Stats.participation(x=>x.classId===id)),'المشاركة','')}</div>
   <div class="glass card" style="margin-top:16px"><div class="toolbar" style="margin-bottom:6px"><h3 style="margin:0" class="grow">طلاب الفصل</h3>
-    <button class="btn btn-primary btn-sm" id="addS">${svgI.plus} طالب</button><button class="btn btn-ghost btn-sm" id="bulk">إضافة قائمة</button><a class="btn btn-ghost btn-sm" href="#/attendance/${id}">تسجيل الحضور</a></div>
+    <button class="btn btn-primary btn-sm" id="addS">${svgI.plus} طالب</button><button class="btn btn-ghost btn-sm" id="bulk">إضافة قائمة</button><a class="btn btn-ghost btn-sm" href="#/attendance/${id}">تسجيل الحضور</a><a class="btn btn-ghost btn-sm" href="#/peers/${id}/rank">📊 حسب المستوى</a><a class="btn btn-ghost btn-sm" href="#/peers/${id}">🤝 الأقران</a></div>
     ${st.length?studentTable(st,false):emptyState('students','لا يوجد طلاب في هذا الفصل')}</div>`;
   $('#edit',v).onclick=()=>classForm(c);$('#addS',v).onclick=()=>studentForm({},id);$('#bulk',v).onclick=()=>bulkStudents(id);
   $('#del',v).onclick=async()=>{if(!await confirmBox('حذف الفصل',`سيتم حذف فصل «${esc(c.name)}» مع <b>${fmtNum(st.length)} طالب</b> وجميع سجلات حضورهم ودرجاتهم و${fmtNum(asm.length)} أداة تقويم. لا يمكن التراجع عن ذلك.`,'حذف نهائي'))return;
@@ -1011,9 +1027,14 @@ const MK=[
  {k:'creat',t:'إبداع',e:'💡',v:1,c:'#f59e0b'},
  {k:'master',t:'إتقان',e:'🎯',v:1,c:'#10b981'},
  {k:'hw',t:'واجب',e:'✏️',v:1,c:'#06b6d4'},
+ {k:'ask',t:'سؤال مميز',e:'❓',v:1,c:'#6366f1'},
+ {k:'help',t:'مساعدة زميل',e:'🤝',v:1,c:'#14b8a6'},
+ {k:'tidy',t:'نظام وانضباط',e:'🧹',v:1,c:'#22c55e'},
  {k:'star',t:'تميز الأسبوع',e:'🏆',v:3,c:'#eab308',weekly:true},
  {k:'sleep',t:'نوم',e:'😴',v:-1,c:'#64748b'},
- {k:'neglect',t:'إهمال',e:'⚠️',v:-1,c:'#ef4444'}];
+ {k:'neglect',t:'إهمال',e:'⚠️',v:-1,c:'#ef4444'},
+ {k:'talk',t:'كلام جانبي',e:'🗣️',v:-1,c:'#f97316'},
+ {k:'nobook',t:'بدون كتاب',e:'📕',v:-1,c:'#b91c1c'}];
 const MKK=Object.fromEntries(MK.map(m=>[m.k,m]));
 /* الأسبوع الدراسي يبدأ الأحد */
 const weekOf=d=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()-x.getDay());return ymd(x)};
@@ -1227,17 +1248,22 @@ PAGES.attendance={title:'الحضور والمشاركة',render(v,cls){
   if(!S.classes.length){v.innerHTML=`<div class="glass card">${emptyState('classes','أضف فصلاً وطلاباً أولاً','','<a class="btn btn-primary" href="#/classes">الفصول</a>')}</div>`;return}
   let cid=cls&&S.classes.some(c=>c.id===cls)?cls:(SS.getItem('eksir-ac')||S.classes[0].id);if(!S.classes.some(c=>c.id===cid))cid=S.classes[0].id;let date=today();
   v.innerHTML=`<div class="toolbar"><select class="input" id="c" style="width:auto">${classOptions(cid)}</select><input class="input" type="date" id="d" value="${date}" style="width:auto"><span class="muted grow" id="sum"></span>
-   <button class="btn btn-ghost" id="abmsg">💬 رسائل الغياب</button><button class="btn btn-primary" id="allP">الكل حاضر</button><button class="btn btn-danger btn-sm" id="clr" title="مسح تسجيل هذا اليوم">مسح اليوم</button></div>
-   <div class="glass card"><div class="muted" style="font-size:13px;margin-bottom:6px">كل ضغطة تُحفظ فوراً. النجوم = مستوى المشاركة الصفية في الحصة (٠–٣).</div><div id="rows"></div></div>`;
-  const draw=()=>{const st=Stats.studentsOf(cid).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+   <button class="btn btn-ghost" id="ptsT">🎯 النقاط</button><button class="btn btn-ghost" id="abmsg">💬 رسائل الغياب</button><button class="btn btn-primary" id="allP">الكل حاضر</button><button class="btn btn-danger btn-sm" id="clr" title="مسح تسجيل هذا اليوم">مسح اليوم</button></div>
+   <div class="glass card"><div class="muted" style="font-size:13px;margin-bottom:6px">كل ضغطة تُحفظ فوراً. النجوم = مستوى المشاركة الصفية في الحصة (٠–٣). زر «🎯 النقاط» يُظهر أيقونات التقييم السريع تحت كل طالب.</div><div id="rows"></div></div>`;
+  let showPts=LS.getItem('eksir-attpts')==='1';
+  const draw=()=>{const st=Stats.studentsOf(cid).sort((a,b)=>a.name.localeCompare(b.name,'ar'));$('#ptsT',v).classList.toggle('btn-primary',showPts);$('#ptsT',v).classList.toggle('btn-ghost',!showPts);
     if(!st.length){$('#rows',v).innerHTML=emptyState('students','لا يوجد طلاب في هذا الفصل','',`<button class="btn btn-primary" id="bl">إضافة قائمة الطلاب</button>`);$('#bl',v).onclick=()=>bulkStudents(cid);$('#sum',v).textContent='';return}
-    $('#rows',v).innerHTML=st.map((s,i)=>{const r=S.attendance.find(a=>a.id===date+'_'+s.id);return `<div class="att-row" data-s="${s.id}"><div class="avatar" style="background:${avColor(s.name)};width:32px;height:32px">${fmtNum(i+1)}</div><a href="#/student/${s.id}" style="color:inherit;text-decoration:none;font-weight:600">${esc(s.name)}</a>
+    $('#rows',v).innerHTML=st.map((s,i)=>{const r=S.attendance.find(a=>a.id===date+'_'+s.id);return `<div class="att-row" data-s="${s.id}"><div class="avatar" style="background:${avColor(s.name)};width:32px;height:32px">${fmtNum(i+1)}</div><div style="min-width:0"><a href="#/student/${s.id}" style="color:inherit;text-decoration:none;font-weight:600">${esc(s.name)}</a>${(()=>{const dm=Track.of(s.id,m=>m.date===date);const p=Track.pts(dm);return dm.length?` <span class="att-dp ${p<0?'neg':''}" title="${dm.map(m=>MKK[m.k]?.e||'').join(' ')}">${p>0?'+':''}${fmtNum(p)} ${dm.slice(-4).map(m=>MKK[m.k]?.e||'').join('')}</span>`:''})()}</div>
       <div class="seg">${Object.entries(ATT).map(([k,t])=>`<button data-v="${k}" class="${r?.status===k?'on':''}">${t}</button>`).join('')}</div>
-      <div class="stars" title="المشاركة">${[1,2,3].map(n=>`<button data-p="${n}" class="${r&&r.part>=n?'on':''}" aria-label="${n}">★</button>`).join('')}</div></div>`}).join('');
+      <div class="stars" title="المشاركة">${[1,2,3].map(n=>`<button data-p="${n}" class="${r&&r.part>=n?'on':''}" aria-label="${n}">★</button>`).join('')}</div>${showPts?`<div class="tbtns att-pts">${MK.map(m=>`<button data-k="${m.k}" title="${m.t}" style="--mc:${m.c}">${m.e}</button>`).join('')}<button data-undo="1" class="undo" title="تراجع عن آخر نقطة">↶</button></div>`:''}</div>`}).join('');
     const recs=S.attendance.filter(a=>a.date===date&&a.classId===cid);const c={present:0,absent:0,late:0,excused:0};recs.forEach(r=>c[r.status]++);
     $('#sum',v).textContent=recs.length?`سُجّل ${fmtNum(recs.length)} من ${fmtNum(st.length)} · حاضر ${fmtNum(c.present)} · غائب ${fmtNum(c.absent)} · متأخر ${fmtNum(c.late)} · مستأذن ${fmtNum(c.excused)}`:`لم يُسجّل حضور هذا اليوم (${fmtNum(st.length)} طالب)`};
   const setRec=async(sid,patch)=>{const id=date+'_'+sid;const r=S.attendance.find(a=>a.id===id)||{id,date,studentId:sid,classId:cid,status:'present',part:0};await save('attendance',{...r,...patch});draw()};
-  $('#rows',v).addEventListener('click',e=>{const row=e.target.closest('.att-row');if(!row)return;const b=e.target.closest('button');if(!b)return;
+  $('#ptsT',v).onclick=()=>{showPts=!showPts;LS.setItem('eksir-attpts',showPts?'1':'0');draw()};
+  $('#rows',v).addEventListener('click',async e=>{const row=e.target.closest('.att-row');if(!row)return;const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.k){const m=MKK[b.dataset.k];const r=await addMark(row.dataset.s,b.dataset.k,date);if(r>0)floatPts(b,(m.v>0?'+':'')+fmtNum(m.v),m.v<0);
+      const ar=S.attendance.find(a=>a.id===date+'_'+row.dataset.s);if(!ar&&m.v>0)await save('attendance',{id:date+'_'+row.dataset.s,date,studentId:row.dataset.s,classId:cid,status:'present',part:0});draw();return}
+    if(b.dataset.undo){const l=S.marks.filter(m=>m.studentId===row.dataset.s&&m.date===date).sort((a,b)=>b.at-a.at)[0];if(!l)return toast('لا توجد نقاط لهذا اليوم','bad');await remove('marks',l.id);toast('تراجع: '+(MKK[l.k]?.t||''));draw();return}
     if(b.dataset.v)setRec(row.dataset.s,{status:b.dataset.v,...(b.dataset.v==='absent'?{part:0}:{})});
     if(b.dataset.p){const r=S.attendance.find(a=>a.id===date+'_'+row.dataset.s);const n=Number(b.dataset.p);setRec(row.dataset.s,{part:r&&r.part===n?n-1:n,...(r&&r.status==='absent'?{status:'present'}:{})})}});
   $('#c',v).onchange=e=>{cid=e.target.value;SS.setItem('eksir-ac',cid);draw()};$('#d',v).onchange=e=>{date=e.target.value||today();draw()};
@@ -3586,6 +3612,145 @@ function cardsUI(host,tid){tid=tid||SS.getItem('eksir-cdt')||S.topics.find(t=>CA
     if($('#dl',host))$('#dl',host).onclick=async()=>{if(!await confirmBox('حذف بطاقة','حذف هذه البطاقة؟'))return;const all={...(S.profile.cards||{})};all[tid]=(all[tid]||[]).filter((_,k)=>k!==c.i);S.profile={...S.profile,cards:all};await setMeta('profile',S.profile);cardsUI(host,tid)}};
   draw()}
 PAGES.cards={title:'بطاقات المراجعة',render(v,tid){cardsUI(v,tid)}};
+
+/* ================= التعلم بالأقران · اسأل زميلك · أنماط التعلم · ترتيب حسب المستوى ================= */
+function stuLevel(s){const st=Stats.student(s.id);const pts=Track.pts(Track.of(s.id));
+  const score=st.avg!=null?st.avg:null;return{avg:score,pts,att:st.att.n?st.att.presentRate:null,
+    key:(score!=null?score:50)+Math.max(-10,Math.min(10,pts))*0.5}}
+function rankStudents(list){return list.map(s=>({s,l:stuLevel(s)})).sort((a,b)=>b.l.key-a.l.key||a.s.name.localeCompare(b.s.name,'ar'))}
+const lvlPill=l=>l.avg==null?'<span class="pill info">لا درجات</span>':`<span class="pill ${l.avg<50?'bad':l.avg<60?'warn':l.avg<85?'info':'good'}">${fmtPct(l.avg)}</span>`;
+const firstName=s=>(s?.name||'').split(' ')[0];
+
+/* ---------- التعلم بالأقران ---------- */
+function peerCfg(cid){return (S.profile.peers||{})[cid]||{pairs:[],log:[]}}
+async function peerSave(cid,c){S.profile={...S.profile,peers:{...(S.profile.peers||{}),[cid]:c}};await setMeta('profile',S.profile)}
+function peerAuto(cid,size=2){const r=rankStudents(Stats.studentsOf(cid));const n=r.length;if(n<2)return[];
+  if(size===3&&n>=3){const k=Math.floor(n/3),out=[];for(let i=0;i<k;i++)out.push([r[i].s.id,r[n-1-i].s.id,r[k+i].s.id]);
+    r.slice(2*k,n-k).forEach((x,i)=>out[i%k].push(x.s.id));return out}
+  const out=[];for(let i=0;i<Math.floor(n/2);i++)out.push([r[i].s.id,r[n-1-i].s.id]);
+  if(n%2){out[out.length-1].push(r[Math.floor(n/2)].s.id)}return out}
+PAGES.peers={title:'التعلم بالأقران',render(v,cls,tab){
+  if(!S.classes.length){v.innerHTML=`<div class="glass card">${emptyState('classes','أضف فصلاً وطلاباً أولاً','','<a class="btn btn-primary" href="#/classes">الفصول</a>')}</div>`;return}
+  let cid=cls&&S.classes.some(c=>c.id===cls)?cls:(SS.getItem('eksir-cc')||S.classes[0].id);if(!S.classes.some(c=>c.id===cid))cid=S.classes[0].id;
+  tab=tab||'pairs';
+  v.innerHTML=`<div class="toolbar"><select class="input" id="c" style="width:auto">${classOptions(cid)}</select>
+   <div class="seg">${[['pairs','🤝 الأقران'],['ask','❓ اسأل زميلك'],['rank','📊 ترتيب المستوى']].map(([k,t])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${t}</button>`).join('')}</div><div class="grow"></div></div><div id="pv"></div>`;
+  $('#c',v).onchange=e=>{SS.setItem('eksir-cc',e.target.value);nav(`#/peers/${e.target.value}/${tab}`)};
+  $$('[data-tab]',v).forEach(b=>b.onclick=()=>nav(`#/peers/${cid}/${b.dataset.tab}`));
+  const host=$('#pv',v);({pairs:peerPairsUI,ask:askPeerUI,rank:rankUI}[tab]||peerPairsUI)(host,cid);
+}};
+function peerPairsUI(host,cid){const c=peerCfg(cid);const st=Stats.studentsOf(cid);const byId=Object.fromEntries(st.map(s=>[s.id,s]));
+  c.pairs=(c.pairs||[]).map(p=>p.filter(id=>byId[id])).filter(p=>p.length>1);
+  const d=today();
+  if(!st.length){host.innerHTML=`<div class="glass card">${emptyState('students','لا يوجد طلاب في هذا الفصل')}</div>`;return}
+  const sessions=i=>(c.log||[]).filter(l=>l.p===i);
+  const before=(sid,since)=>{const l=S.scores.filter(x=>x.studentId===sid&&Stats.scorePct(x)!=null).map(x=>({p:Stats.scorePct(x),d:(S.assessments.find(a=>a.id===x.assessmentId)||{}).date||''}));
+    const b=l.filter(x=>x.d&&x.d<since),a=l.filter(x=>x.d&&x.d>=since);const av=x=>x.length?x.reduce((s,y)=>s+y.p,0)/x.length:null;return{b:av(b),a:av(a)}};
+  host.innerHTML=`<div class="glass card"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><div class="grow"><h3 style="margin:0">🤝 أزواج التعلم بالأقران</h3>
+     <div class="muted" style="font-size:13px">يُقرن الطالب المتمكّن (القرين المعلّم) بزميل يحتاج دعماً حسب متوسط الدرجات والنقاط. سجّل كل جلسة ليحصل القرين على نقطة «مساعدة زميل».</div></div>
+     <button class="btn btn-primary" id="auto2">⚡ توزيع ثنائي</button><button class="btn btn-ghost" id="auto3">توزيع ثلاثي</button>${c.pairs.length?'<button class="btn btn-ghost" id="pr">🖨️ طباعة</button><button class="btn btn-ghost" id="ev">📁 شاهد</button><button class="btn btn-danger btn-sm" id="clr">مسح</button>':''}</div>
+   ${c.pairs.length?`<div class="peer-grid">${c.pairs.map((p,i)=>{const t=byId[p[0]],ls=p.slice(1).map(id=>byId[id]);const ss=sessions(i);const done=ss.some(x=>x.d===d);const im=ss.length?before(p[1],ss[0].d):null;
+      return `<div class="peer-card"><div class="peer-n">${fmtNum(i+1)}</div>
+        <div class="peer-t"><span class="peer-role">🧑‍🏫 القرين</span><select class="input pp" data-i="${i}" data-j="0">${st.map(s=>`<option value="${s.id}" ${s.id===t.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select>${lvlPill(stuLevel(t))}</div>
+        ${ls.map((s,j)=>`<div class="peer-l"><span class="peer-role">🎒 المتعلّم</span><select class="input pp" data-i="${i}" data-j="${j+1}">${st.map(x=>`<option value="${x.id}" ${x.id===s.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${lvlPill(stuLevel(s))}</div>`).join('')}
+        <div class="peer-f"><span class="muted" style="font-size:12px">${fmtNum(ss.length)} جلسة${ss.length?' · آخرها '+fmtDate(ss[ss.length-1].d):''}${im&&im.b!=null&&im.a!=null?` · المتعلّم: ${fmtPct(im.b)} ← ${fmtPct(im.a)}`:''}</span>
+        <button class="btn btn-sm ${done?'btn-ghost':'btn-primary'}" data-ses="${i}">${done?'✔ سُجّلت اليوم':'＋ جلسة اليوم'}</button></div></div>`}).join('')}</div>`
+     :`<div style="margin-top:14px">${emptyState('participation','لم تُكوَّن أزواج بعد','اضغط «توزيع ثنائي» ليقترن الأعلى مستوى بالأقل تلقائياً، ثم عدّل يدوياً إن أردت')}</div>`}</div>
+   <div class="glass card" style="margin-top:14px"><h3>💡 خطوات تنفيذ التعلم بالأقران</h3><ol style="margin:0;padding-inline-start:20px;line-height:1.9;font-size:14px">
+     <li>درّب الأقران المعلّمين دقيقتين على المهمة: يشرحون ولا يحلّون بدل زملائهم.</li><li>أعطِ كل زوج بطاقة مهمة أو سؤالاً من بنك الأسئلة (تبويب «اسأل زميلك»).</li>
+     <li>تجوّل واستمع، ثم اسأل المتعلّم (لا القرين) ليتحقق الفهم.</li><li>سجّل الجلسة هنا، وقارن درجات المتعلّم قبل الجلسات وبعدها.</li></ol></div>`;
+  const regen=async size=>{if(c.pairs.length&&!await confirmBox('توزيع جديد','سيُستبدل التوزيع الحالي (سجل الجلسات القديم يُمسح).','توزيع'))return;await peerSave(cid,{pairs:peerAuto(cid,size),log:[],at:d,size});route();toast('تم التوزيع حسب المستوى')};
+  $('#auto2',host).onclick=()=>regen(2);$('#auto3',host).onclick=()=>regen(3);
+  $$('.pp',host).forEach(sel=>sel.onchange=async()=>{const i=+sel.dataset.i,j=+sel.dataset.j,nv=sel.value;const old=c.pairs[i][j];
+    c.pairs.forEach(p=>p.forEach((id,k)=>{if(id===nv)p[k]=old}));c.pairs[i][j]=nv;await peerSave(cid,c);route()});
+  $$('[data-ses]',host).forEach(b=>b.onclick=async()=>{const i=+b.dataset.ses;const ex=(c.log||[]).find(l=>l.p===i&&l.d===d);
+    if(ex){c.log=c.log.filter(l=>l!==ex);await peerSave(cid,c);const m=S.marks.filter(x=>x.studentId===c.pairs[i][0]&&x.k==='help'&&x.date===d).sort((a,b)=>b.at-a.at)[0];if(m)await remove('marks',m.id);toast('أُلغيت جلسة اليوم');route();return}
+    c.log=[...(c.log||[]),{p:i,d}];await peerSave(cid,c);await addMark(c.pairs[i][0],'help');floatPts(b,'+1');toast(`🤝 نقطة «مساعدة زميل» لـ ${firstName(byId[c.pairs[i][0]])}`);route()});
+  if(!c.pairs.length)return;
+  $('#clr',host).onclick=async()=>{if(!await confirmBox('مسح الأزواج','سيُمسح التوزيع وسجل جلساته (النقاط الممنوحة تبقى).','مسح'))return;await peerSave(cid,{pairs:[],log:[]});route()};
+  const cn=Stats.className(cid);
+  $('#pr',host).onclick=()=>printHTML('التعلم بالأقران',`<div class="hd"><div><h1>أزواج التعلم بالأقران</h1><div class="muted">${esc(cn)} · ${fmtDate(d)}</div></div><div class="muted">${esc(S.profile.school||'')}</div></div>
+    <table><thead><tr><th>#</th><th>القرين المعلّم</th><th>المتعلّم</th><th>الجلسات</th><th>ملاحظات</th></tr></thead><tbody>${c.pairs.map((p,i)=>`<tr><td>${fmtNum(i+1)}</td><td>${esc(byId[p[0]].name)}</td><td>${p.slice(1).map(id=>esc(byId[id].name)).join('<br>')}</td><td>${fmtNum(sessions(i).length)}</td><td style="width:30%"></td></tr>`).join('')}</tbody></table>`);
+  $('#ev',host).onclick=()=>{const n=(c.log||[]).length;evEdit({type:'strategy',strategy:'التعلم بالأقران',classId:cid,title:`تطبيق استراتيجية التعلم بالأقران — ${cn}`,
+    steps:`تكوين ${fmtNum(c.pairs.length)} مجموعة أقران حسب المستوى (متمكّن + محتاج للدعم)، وتنفيذ ${fmtNum(n)} جلسة تعلم بالأقران مع متابعة المعلم.`})};
+}
+
+/* ---------- اسأل زميلك ---------- */
+function askPeerUI(host,cid){const d=today();const st=Stats.studentsOf(cid).filter(s=>{const a=S.attendance.find(x=>x.id===d+'_'+s.id);return !a||a.status!=='absent'});
+  const G=window.__ask&&window.__ask.cid===cid?window.__ask:(window.__ask={cid,used:[],a:null,b:null,q:null,rev:false,score:0,n:0});
+  if(st.length<2){host.innerHTML=`<div class="glass card">${emptyState('students','يلزم طالبان حاضران على الأقل')}</div>`;return}
+  host.innerHTML=`<div class="glass card ask"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><h3 style="margin:0" class="grow">❓ اسأل زميلك</h3>
+     <select class="input" id="crs" style="width:auto"><option value="">كل المقررات</option>${S.courses.map(c=>`<option value="${c.id}" ${c.id===G.crs?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+     <select class="input" id="tp" style="width:auto;max-width:220px"></select><span class="pill info">جولات ${fmtNum(G.n)} · صحيحة ${fmtNum(G.score)}</span></div>
+   <div class="ask-stage">${G.a?`<div class="ask-p">${avatarBig(G.a)}<div class="ask-role">يسأل</div><b>${esc(G.a.name)}</b></div><div class="ask-arrow">➜</div><div class="ask-p">${avatarBig(G.b)}<div class="ask-role">يجيب</div><b>${esc(G.b.name)}</b></div>`:'<div class="muted" style="font-size:16px">اضغط «اختر زميلين» ليُختار سائل ومجيب عشوائياً من الحاضرين</div>'}</div>
+   ${G.q?`<div class="ask-q"><div class="ct-text">${esc(G.q.text)}</div>${G.q.type!=='short'?`<div class="ct-ch">${(G.q.type==='tf'?['صواب','خطأ']:G.q.ch).map((c,j)=>`<div class="ct-c ${G.rev?(j===(G.q.type==='tf'?(G.q.ans?0:1):G.q.ans)?'ok':'dim'):''}"><b>${AR_L[j]}</b> ${esc(c)}</div>`).join('')}</div>`:G.rev?`<div class="pill good" style="font-size:15px">الإجابة: ${esc(ansText(G.q))}</div>`:''}</div>`:G.a?'<div class="muted" style="text-align:center">السائل يطرح سؤاله الخاص، أو اضغط «سؤال من البنك»</div>':''}
+   <div class="actions" style="justify-content:center;flex-wrap:wrap"><button class="btn btn-primary" id="pick">🎲 اختر زميلين</button>${G.a?`<button class="btn btn-ghost" id="bq">📚 سؤال من البنك</button>${G.q&&!G.rev?'<button class="btn btn-ghost" id="rv">👁 الإجابة</button>':''}<button class="btn btn-ghost" id="ok" style="border-color:var(--good);color:var(--good)">✔ أجاب صح (+١ لكليهما)</button><button class="btn btn-ghost" id="no">✖ لم يُجب</button>`:''}</div></div>`;
+  const fillTp=()=>{$('#tp',host).innerHTML=topicOptsHTML(G.tp||'',$('#crs',host).value,'كل الدروس')};fillTp();
+  $('#crs',host).onchange=()=>{G.crs=$('#crs',host).value;G.tp='';fillTp()};$('#tp',host).onchange=()=>{G.tp=$('#tp',host).value};
+  $('#pick',host).onclick=()=>{let pool=st.filter(s=>!G.used.includes(s.id));if(pool.length<2){G.used=[];pool=st}const [a,b]=shuffle(pool).slice(0,2);G.used.push(a.id,b.id);Object.assign(G,{a,b,q:null,rev:false});beep(660,.08);askPeerUI(host,cid)};
+  if(!G.a)return;
+  $('#bq',host).onclick=()=>{const qs=S.questions.filter(q=>(!G.crs||q.courseId===G.crs)&&(!G.tp||q.topicId===G.tp)&&q.text);if(!qs.length)return toast('لا توجد أسئلة في هذا الاختيار','bad');G.q=shuffle(qs)[0];G.rev=false;askPeerUI(host,cid)};
+  if($('#rv',host))$('#rv',host).onclick=()=>{G.rev=true;askPeerUI(host,cid)};
+  $('#ok',host).onclick=async e=>{await addMark(G.b.id,'part');await addMark(G.a.id,'ask');floatPts(e.target,'+1');G.score++;G.n++;toast(`✔ نقطة لـ ${firstName(G.a)} و${firstName(G.b)}`);Object.assign(G,{a:null,b:null,q:null});askPeerUI(host,cid)};
+  $('#no',host).onclick=()=>{G.n++;Object.assign(G,{a:null,b:null,q:null});askPeerUI(host,cid)};
+}
+const avatarBig=s=>`<div class="avatar" style="width:72px;height:72px;font-size:24px;border-radius:22px;background:${avColor(s.name)}">${esc(initials(s.name))}</div>`;
+
+/* ---------- ترتيب الطلاب حسب المستوى ---------- */
+function rankUI(host,cid){const r=rankStudents(Stats.studentsOf(cid));
+  if(!r.length){host.innerHTML=`<div class="glass card">${emptyState('students','لا يوجد طلاب')}</div>`;return}
+  const band=l=>l.avg==null?['—','info']:l.avg>=85?['متقدم','good']:l.avg>=60?['متوسط','info']:l.avg>=50?['يحتاج دعماً','warn']:['متعثر','bad'];
+  host.innerHTML=`<div class="glass card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><h3 style="margin:0" class="grow">📊 ترتيب الطلاب حسب المستوى</h3><button class="btn btn-ghost btn-sm" id="pr">🖨️ طباعة</button></div>
+   <div class="muted" style="font-size:13px;margin-bottom:8px">الترتيب بمتوسط الدرجات، ويُرجَّح بين المتقاربين بصافي نقاط المتابعة.</div>
+   <table class="tbl"><thead><tr><th>#</th><th>الطالب</th><th>المتوسط</th><th>النقاط</th><th>الحضور</th><th>المستوى</th></tr></thead><tbody>${r.map((x,i)=>{const b=band(x.l);return `<tr><td>${i<3&&x.l.avg!=null?['🥇','🥈','🥉'][i]:fmtNum(i+1)}</td><td><a href="#/student/${x.s.id}" style="color:inherit;font-weight:600;text-decoration:none">${esc(x.s.name)}</a></td><td>${lvlPill(x.l)}</td><td>${fmtNum(x.l.pts)}</td><td>${x.l.att==null?'—':fmtPct(x.l.att)}</td><td><span class="pill ${b[1]}">${b[0]}</span></td></tr>`}).join('')}</tbody></table></div>`;
+  $('#pr',host).onclick=()=>printHTML('ترتيب الطلاب',`<div class="hd"><div><h1>ترتيب الطلاب حسب المستوى</h1><div class="muted">${esc(Stats.className(cid))} · ${fmtDate(today())}</div></div></div><table><thead><tr><th>#</th><th>الطالب</th><th>المتوسط</th><th>النقاط</th><th>المستوى</th></tr></thead><tbody>${r.map((x,i)=>`<tr><td>${fmtNum(i+1)}</td><td>${esc(x.s.name)}</td><td>${x.l.avg==null?'—':fmtPct(x.l.avg)}</td><td>${fmtNum(x.l.pts)}</td><td>${band(x.l)[0]}</td></tr>`).join('')}</tbody></table>`);
+}
+
+/* ---------- اختبار أنماط التعلم (بصري/سمعي/حركي) ---------- */
+const LS_Q=[
+ ['عندما أتعلم درساً جديداً أفضّل أن…','أرى صوراً ورسومات توضيحية','أستمع لشرح المعلم','أجرّب بنفسي وأطبّق'],
+ ['أتذكر المعلومة أكثر عندما…','أكتبها وأراها ملوّنة','أرددها بصوت مسموع','أربطها بحركة أو تجربة'],
+ ['في المختبر أحب أن…','أشاهد العرض العملي أولاً','أسمع خطوات التجربة','أمسك الأدوات وأنفّذ'],
+ ['عند المذاكرة للاختبار…','أرسم خرائط ذهنية وجداول','أشرح لنفسي أو لزميل بصوت عالٍ','أمشي أو أحرّك يدي وأنا أذاكر'],
+ ['إذا ضعت في مكان جديد…','أنظر إلى الخريطة','أسأل أحداً عن الطريق','أمشي وأجرّب حتى أصل'],
+ ['أفهم المعادلة الكيميائية أكثر عندما…','أرى نموذج الجزيء أو رسماً له','يشرحها المعلم خطوة بخطوة','أركّب النموذج بيدي'],
+ ['في وقت الفراغ أفضّل…','مشاهدة مقاطع أو قراءة','الاستماع للتسجيلات والحديث','الرياضة أو الأعمال اليدوية'],
+ ['ما يشتت انتباهي في الحصة…','الفوضى في السبورة أو الشرائح','الأصوات والضجيج','الجلوس طويلاً دون حركة'],
+ ['عند حل مسألة صعبة…','أكتبها وأرسمها على الورق','أقرؤها بصوت مسموع','أجرّب حلولاً حتى أصل'],
+ ['أحب المعلم الذي…','يستخدم ألواناً وصوراً كثيرة','يشرح بأسلوب قصصي ونقاش','يكلّفنا بأنشطة وتجارب'],
+ ['لتذكّر رقم أو رمز عنصر…','أتخيّل شكله مكتوباً','أكرره بنغمة أو سجع','أكتبه عدة مرات بيدي'],
+ ['أفضل طريقة للتعليمات بالنسبة لي…','دليل مصوّر','شرح شفهي','أن أبدأ وأتعلم أثناء العمل']];
+const LS_T={v:{t:'بصري',e:'👁️',c:'#0ea5e9',tip:'خرائط ذهنية، ألوان، نماذج ثلاثية الأبعاد، فيديو ومحاكاة PhET'},a:{t:'سمعي',e:'👂',c:'#8b5cf6',tip:'نقاش، شرح الأقران، تلخيص شفهي، أناشيد وسجع للرموز'},k:{t:'حركي',e:'✋',c:'#f59e0b',tip:'تجارب عملية، بناء النماذج، بطاقات وألعاب حركية، محطات'}};
+const lsDom=r=>{if(!r)return null;const m=Math.max(r.v,r.a,r.k);return ['v','a','k'].filter(k=>r[k]===m)};
+const lsChip=r=>{const d=lsDom(r);return d?d.map(k=>`<span class="pill" style="background:${LS_T[k].c}22;color:${LS_T[k].c}">${LS_T[k].e} ${LS_T[k].t}</span>`).join(' '):'<span class="muted">لم يُختبر</span>'};
+PAGES.styles={title:'أنماط التعلم',render(v,cls){
+  if(!S.classes.length){v.innerHTML=`<div class="glass card">${emptyState('classes','أضف فصلاً وطلاباً أولاً','','<a class="btn btn-primary" href="#/classes">الفصول</a>')}</div>`;return}
+  let cid=cls&&S.classes.some(c=>c.id===cls)?cls:(SS.getItem('eksir-cc')||S.classes[0].id);if(!S.classes.some(c=>c.id===cid))cid=S.classes[0].id;
+  const st=Stats.studentsOf(cid).sort((a,b)=>a.name.localeCompare(b.name,'ar'));const done=st.filter(s=>s.lstyle);
+  const dist={v:0,a:0,k:0};done.forEach(s=>lsDom(s.lstyle).forEach(k=>dist[k]++));const tot=dist.v+dist.a+dist.k;
+  v.innerHTML=`<div class="toolbar"><select class="input" id="c" style="width:auto">${classOptions(cid)}</select><span class="muted grow">اختُبر ${fmtNum(done.length)} من ${fmtNum(st.length)}</span><button class="btn btn-ghost" id="paper">🖨️ ورقة الاختبار</button></div>
+   <div class="grid kpis">${['v','a','k'].map(k=>`<div class="glass kpi"><div style="font-size:34px">${LS_T[k].e}</div><div style="flex:1"><div class="val">${tot?fmtPct(dist[k]/tot*100):'—'}</div><div class="lbl">${LS_T[k].t} (${fmtNum(dist[k])})</div><div class="sub">${LS_T[k].tip}</div></div></div>`).join('')}</div>
+   <div class="glass card" style="margin-top:14px"><div class="muted" style="font-size:13px;margin-bottom:8px">اضغط «ابدأ» ويجيب الطالب بنفسه على الجهاز (١٢ سؤالاً، دقيقتان تقريباً). النتيجة تُحفظ في ملفه وتظهر في توزيع الأقران.</div>
+   ${st.length?`<table class="tbl"><thead><tr><th>الطالب</th><th>النمط الغالب</th><th>بصري</th><th>سمعي</th><th>حركي</th><th></th></tr></thead><tbody>${st.map(s=>`<tr><td><b style="font-weight:600">${esc(s.name)}</b></td><td>${lsChip(s.lstyle)}</td>${['v','a','k'].map(k=>`<td>${s.lstyle?fmtNum(s.lstyle[k]):'—'}</td>`).join('')}<td style="text-align:left"><button class="btn btn-sm ${s.lstyle?'btn-ghost':'btn-primary'}" data-go="${s.id}">${s.lstyle?'إعادة':'ابدأ'}</button></td></tr>`).join('')}</tbody></table>`:emptyState('students','لا يوجد طلاب')}</div>`;
+  $('#c',v).onchange=e=>{SS.setItem('eksir-cc',e.target.value);nav('#/styles/'+e.target.value)};
+  $$('[data-go]',v).forEach(b=>b.onclick=()=>lsTest(S.students.find(s=>s.id===b.dataset.go)));
+  $('#paper',v).onclick=()=>printHTML('اختبار أنماط التعلم',`<div class="hd"><div><h1>اختبار أنماط التعلم</h1><div class="muted">الاسم: ................................ الفصل: ${esc(Stats.className(cid))}</div></div><div class="muted">${esc(S.profile.school||'')}</div></div>
+    <p class="muted">ضع دائرة حول الخيار الأقرب لك في كل سؤال.</p><table><tbody>${LS_Q.map((q,i)=>`<tr><td style="width:34%"><b>${fmtNum(i+1)}. ${esc(q[0])}</b></td><td>أ) ${esc(q[1])}</td><td>ب) ${esc(q[2])}</td><td>ج) ${esc(q[3])}</td></tr>`).join('')}</tbody></table>
+    <p class="muted">للمعلم: أ = بصري، ب = سمعي، ج = حركي. النمط الغالب هو الأكثر اختياراً.</p>`);
+}};
+function lsTest(s){const ans=[];let i=0;
+  modal(`<div id="lsq"></div>`,(o,close)=>{const box=$('#lsq',o);
+    const show=()=>{if(i>=LS_Q.length){const r={v:0,a:0,k:0};ans.forEach(k=>r[k]++);r.date=today();
+        save('students',{...s,lstyle:r}).then(()=>{const d=lsDom(r);box.innerHTML=`<div style="text-align:center"><div style="font-size:56px">${d.map(k=>LS_T[k].e).join(' ')}</div><h2 style="margin:6px 0">${esc(firstName(s))}، نمطك: ${d.map(k=>LS_T[k].t).join(' + ')}</h2>
+          <div style="display:flex;gap:8px;justify-content:center;margin:10px 0">${['v','a','k'].map(k=>`<span class="pill" style="background:${LS_T[k].c}22;color:${LS_T[k].c}">${LS_T[k].e} ${LS_T[k].t}: ${fmtNum(r[k])}</span>`).join('')}</div>
+          <div class="muted">يناسبك: ${d.map(k=>LS_T[k].tip).join(' · ')}</div><div class="actions" style="justify-content:center"><button class="btn btn-primary" data-close>تم</button></div></div>`;
+          $('[data-close]',box).onclick=()=>{close();route()}});return}
+      const q=LS_Q[i];box.innerHTML=`<div class="muted" style="display:flex;justify-content:space-between"><span>${esc(s.name)}</span><span>${fmtNum(i+1)} / ${fmtNum(LS_Q.length)}</span></div><div class="prog" style="margin:8px 0 14px"><i style="width:${i/LS_Q.length*100}%"></i></div>
+        <h2 style="margin:0 0 12px">${esc(q[0])}</h2><div class="ls-opts">${['v','a','k'].map((k,j)=>`<button class="ls-o" data-k="${k}">${esc(q[j+1])}</button>`).join('')}</div>
+        <div class="actions">${i?'<button class="btn btn-ghost" id="bk">→ السابق</button>':''}<button class="btn btn-ghost" data-close>إلغاء</button></div>`;
+      $$('[data-k]',box).forEach(b=>b.onclick=()=>{ans[i]=b.dataset.k;i++;show()});if($('#bk',box))$('#bk',box).onclick=()=>{i--;show()};$('[data-close]',box).onclick=close};
+    show()});
+}
 
 /* ================= بدء فصل دراسي أو عام دراسي جديد ================= */
 function newTermModal(){
