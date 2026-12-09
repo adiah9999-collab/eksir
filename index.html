@@ -62,6 +62,27 @@
 .ct-time{font-size:34px;font-weight:800;min-width:60px;text-align:center}.ct-time.low{color:var(--bad)}
 .ct-bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:8px}.ct-bar i{display:block;height:100%;width:100%;background:var(--brand);transition:width .2s linear}
 .ct-pod{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:16px 0}.ct-pl{text-align:center;padding:14px;border-radius:16px;background:var(--glass-strong);border-top:5px solid var(--tc)}
+
+.seat-board{margin:0 auto 14px;width:50%;text-align:center;padding:8px;border-radius:12px;background:var(--glass-strong);border:2px solid var(--line);font-weight:800}
+.seat-grid{display:grid;gap:8px}
+.seat{min-height:78px;border-radius:14px;background:var(--glass-strong);border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;cursor:pointer;position:relative;text-align:center;transition:transform .1s}
+.seat:active{transform:scale(.96)}.seat.empty{border-style:dashed;color:var(--text3);font-size:22px}
+.seat .avatar{width:32px;height:32px;font-size:12px}.seat-n{font-size:12px;font-weight:600;line-height:1.3}
+.seat-st{position:absolute;top:4px;inset-inline-start:4px;font-size:10px;padding:1px 6px;border-radius:8px;background:var(--glass);font-weight:700}
+.seat.st-present{border-color:var(--good);background:var(--good-soft)}.seat.st-absent{border-color:var(--bad);background:var(--bad-soft);opacity:.75}.seat.st-late{border-color:var(--warn);background:var(--warn-soft)}.seat.st-excused{border-color:var(--brand2)}
+.seat-hl{box-shadow:0 0 0 4px var(--brand),0 0 24px var(--brand);transform:scale(1.06)}
+.seat-free{display:flex;gap:6px;flex-wrap:wrap}
+.li.task.done{opacity:.5}.li.task.done a{text-decoration:line-through}
+.ion-list{display:flex;flex-wrap:wrap;gap:6px}.ion{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:78px;padding:8px;border-radius:12px;border:2px solid var(--line);background:var(--glass-strong);cursor:pointer;color:var(--text);font:inherit}
+.ion b{font-size:18px}.ion span{font-size:11px;color:var(--text2)}.ion.on{border-color:var(--brand);background:var(--brand-soft)}
+.ion-res{font-size:54px;font-weight:800;color:var(--brand)}.ion-steps{display:grid;gap:8px;max-width:640px;margin:14px auto 0;text-align:start}.ion-steps div{display:flex;gap:10px;padding:8px 12px;border-radius:12px;background:var(--glass-strong)}.ion-steps b{min-width:120px}
+.ig{text-align:center}.ig-q{font-size:34px;font-weight:800;margin:8px 0 16px}.ig-ch{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;max-width:800px;margin:0 auto}
+.ig-o{font-size:28px;font-weight:700;padding:16px;border-radius:16px;border:2px solid var(--line);background:var(--glass-strong);color:var(--text);cursor:pointer;font-family:inherit}.ig-o.ok{border-color:var(--good);background:var(--good-soft)}.ig-o.no{border-color:var(--bad);background:var(--bad-soft)}.ig-o.dim{opacity:.4}
+.fc-wrap{max-width:720px;margin:10px auto}.fc{position:relative;height:300px;perspective:1200px;cursor:pointer}
+.fc-f,.fc-b{position:absolute;inset:0;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .5s;background:var(--glass-strong);border:2px solid var(--line);box-shadow:var(--shadow)}
+.fc-b{transform:rotateY(180deg);border-color:var(--brand);background:var(--brand-soft)}.fc.flip .fc-f{transform:rotateY(180deg)}.fc.flip .fc-b{transform:rotateY(360deg)}
+.fc-t{font-size:30px;font-weight:800;line-height:1.5;white-space:pre-line}.fc-nav{display:flex;justify-content:center;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.weekly table{width:100%;border-collapse:collapse;margin-bottom:10px}.weekly th,.weekly td{border:1px solid var(--line);padding:6px 10px;text-align:start;vertical-align:top}.weekly th{background:var(--glass-strong);width:34%}
 #board{position:fixed;inset:0;z-index:900;background:var(--bg);overflow:auto;display:flex;flex-direction:column}
 #board::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(900px 600px at 85% -10%,var(--brand-soft),transparent 60%)}
 #board .bd-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--glass-strong);backdrop-filter:blur(10px);z-index:2}
@@ -539,6 +560,8 @@ const NAV=[
   {r:'library',t:'مكتبة المقرر',i:'book'},
   {r:'lab',t:'المختبر التفاعلي',i:'atom'},
   {r:'calc',t:'الحاسبات الكيميائية',i:'scale'},
+  {r:'ions',t:'مختبر الصيغ الأيونية',i:'beaker'},
+  {r:'cards',t:'بطاقات المراجعة',i:'book'},
   {r:'experiments',t:'بطاقات التجارب',i:'beaker'},
   {r:'preps',t:'تحضير الدروس',i:'file'},
   {r:'pacing',t:'خطة توزيع المنهج',i:'calendar'},
@@ -548,6 +571,7 @@ const NAV=[
   {r:'classes',t:'الفصول الدراسية',i:'classes'},
   {r:'students',t:'الطلاب',i:'students'},
   {r:'attendance',t:'الحضور والمشاركة',i:'attendance'},
+  {r:'seats',t:'خريطة المقاعد',i:'classes'},
   {r:'track',t:'المتابعة والأوسمة',i:'participation'},
   {r:'grades',t:'التقويم والدرجات',i:'grades'},
   {r:'period',t:'درجات الفترة لنور',i:'scale'},
@@ -556,6 +580,7 @@ const NAV=[
   {r:'contest',t:'مسابقة الفرق',i:'participation'},
   {r:'parents',t:'التواصل مع أولياء الأمور',i:'link'},
   {r:'reports',t:'التقارير',i:'scale'},
+  {r:'weekly',t:'التقرير الأسبوعي',i:'file'},
   {r:'platforms',t:'مدرستي ونور',i:'classes'},
   {sec:'ملف الإنجاز'},
   {r:'portfolio',t:'شواهد الأداء الوظيفي',i:'note'},
@@ -731,6 +756,7 @@ PAGES.dashboard={title:'لوحة التحكم',render(v){
       <button class="btn btn-ghost" id="qaEvent">${svgI.plus} موعد</button></div>
   </div>
   ${fresh?'':nextLessonCard()}
+  ${fresh?'':todayTasksCard()}
   ${bkOld?`<div class="glass card" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;border-color:var(--warn)">${ico('backup',36)}<div style="flex:1">لم تأخذ نسخة احتياطية منذ أكثر من أسبوع. البيانات محفوظة على هذا الجهاز فقط.</div><a class="btn btn-sm btn-ghost" href="#/settings">نسخ احتياطي الآن</a></div>`:''}
   ${fresh?`<div class="glass card" style="margin-bottom:16px"><h3>${ico('beaker',28)} ابدأ من هنا</h3>
     <div class="phase">١. أضف فصولك الدراسية <button class="btn btn-sm btn-primary" id="startClass">إضافة فصل</button></div>
@@ -770,7 +796,7 @@ PAGES.dashboard={title:'لوحة التحكم',render(v){
    <div class="glass card"><h3>${ico('participation',26)} المفضلة</h3>${S.topics.some(t=>t.fav)?`<div class="topics">${S.topics.filter(t=>t.fav).slice(0,6).map(topicTile).join('')}</div>`:emptyState('participation','لا دروس مفضلة','اضغط ☆ في صفحة أي درس لتثبيته هنا')}</div></div>
   <div class="glass card" style="margin-top:16px"><h3>${ico('beaker',26)} أقسام قادمة في المراحل التالية</h3>
     <div class="muted" style="font-size:14px">مختبر الكيمياء التفاعلي والواقع المعزز · الخطط العلاجية · ملف الإنجاز والتقارير. ستظهر بطاقاتها هنا (الخطط النشطة، آخر التجارب) عند بنائها، ولن تُعرض أرقام قبل وجود بيانات حقيقية.</div></div>`;
-  const qs=$('#qaStudent',v);qs.onclick=()=>studentForm();$('#qaEvent',v).onclick=()=>eventForm();
+  wireTasks(v);const qs=$('#qaStudent',v);qs.onclick=()=>studentForm();$('#qaEvent',v).onclick=()=>eventForm();
   const sc=$('#startClass',v);if(sc)sc.onclick=()=>classForm();const a2=$('#addEv2',v);if(a2)a2.onclick=e=>{e.preventDefault();eventForm()};
   $$('.cal .d[data-date]',v).forEach(d=>d.onclick=()=>eventForm({},d.dataset.date));wireFileList(v);
 }};
@@ -3317,13 +3343,13 @@ function contestGame(host){const G=window.__ct;clearInterval(G.tm);const q=S.que
 PAGES.contest={title:'مسابقة الفرق',render(v){contestUI(v)}};
 
 /* ================= وضع السبورة ================= */
-const BOARD_TABS=[['pt','🧪 الجدول الدوري'],['calc','🧮 الحاسبات'],['contest','🏆 المسابقة'],['timer','⏱️ المؤقت'],['pick','🎲 القرعة']];
+const BOARD_TABS=[['pt','🧪 الجدول الدوري'],['calc','🧮 الحاسبات'],['contest','🏆 المسابقة'],['ions','⚗️ الصيغ الأيونية'],['cards','🃏 البطاقات'],['timer','⏱️ المؤقت'],['pick','🎲 القرعة']];
 function openBoard(tab){document.getElementById('board')?.remove();tab=tab||SS.getItem('eksir-bt2')||'pt';
   const b=document.createElement('div');b.id='board';b.innerHTML=`<div class="bd-top"><div class="bd-logo">${ico('logo',34)} <b>إكسير</b></div><div class="seg">${BOARD_TABS.map(([k,t])=>`<button data-bt="${k}" class="${k===tab?'on':''}">${t}</button>`).join('')}</div><span class="grow"></span><select class="input" id="bdc" style="width:auto;display:none">${S.classes.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><button class="iconbtn" id="bdth" title="فاتح/داكن">🌓</button><button class="btn btn-ghost" id="bdx">✕ خروج</button></div><div class="bd-host" id="bdh"></div>`;
   document.body.appendChild(b);document.body.classList.add('board-on');
   const host=$('#bdh',b);const cs=$('#bdc',b);cs.value=SS.getItem('eksir-cc')||S.classes[0]?.id||'';
   const draw=t=>{tab=t;SS.setItem('eksir-bt2',t);$$('[data-bt]',b).forEach(x=>x.className=x.dataset.bt===t?'on':'');cs.style.display=t==='pick'?'':'none';host.innerHTML='';
-    if(t==='pt')labTable(host);else if(t==='calc')calcUI(host);else if(t==='contest')contestUI(host);else if(t==='timer')drawTimer(host);else if(t==='pick'){if(!cs.value)host.innerHTML=emptyState('classes','أضف فصلاً أولاً','');else drawPick(host,cs.value)}};
+    if(t==='pt')labTable(host);else if(t==='calc')calcUI(host);else if(t==='contest')contestUI(host);else if(t==='timer')drawTimer(host);else if(t==='ions')ionsUI(host,'game');else if(t==='cards')cardsUI(host);else if(t==='pick'){if(!cs.value)host.innerHTML=emptyState('classes','أضف فصلاً أولاً','');else drawPick(host,cs.value)}};
   $$('[data-bt]',b).forEach(x=>x.onclick=()=>draw(x.dataset.bt));cs.onchange=()=>{SS.setItem('eksir-cc',cs.value);draw('pick')};
   $('#bdth',b).onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;LS.setItem('eksir-theme',t)};
   const close=()=>{clearInterval(window.__ct?.tm);b.remove();document.body.classList.remove('board-on');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});document.removeEventListener('keydown',esc_)};
@@ -3374,6 +3400,209 @@ function printStudentReport(s,d,note){const I=pfInfo();const grade=p=>p>=90?'م�
    ${d.plan?`<h2>الخطة العلاجية</h2><p>الطالب ضمن خطة علاجية نشطة لرفع مستواه، ونأمل تعاونكم في المتابعة المنزلية.</p>`:''}
    <h2>ملاحظة المعلم</h2><p style="min-height:50px;border:1px dashed #cbd5e1;border-radius:8px;padding:8px">${esc(note||'')}</p>
    <table style="margin-top:24px"><tr><th>معلم المادة</th><td>${esc(I.teacher||'')}</td><th>التوقيع</th><td style="width:25%"></td></tr><tr><th>ولي الأمر</th><td></td><th>التوقيع</th><td></td></tr></table>`)}
+
+/* ================= خريطة مقاعد الفصل ================= */
+const seatCfg=cid=>{const s=(S.profile.seats||{})[cid]||{};return{rows:s.rows||5,cols:s.cols||6,map:s.map||{}}};
+async function seatSave(cid,c){S.profile={...S.profile,seats:{...(S.profile.seats||{}),[cid]:c}};await setMeta('profile',S.profile)}
+const ATT_CYCLE=['present','absent','late','excused'];
+PAGES.seats={title:'خريطة مقاعد الفصل',render(v,cls,mode){
+  if(!S.classes.length){v.innerHTML=`<div class="glass card">${emptyState('classes','أضف فصلاً أولاً','','<a class="btn btn-primary" href="#/classes">الفصول</a>')}</div>`;return}
+  let cid=cls&&S.classes.some(c=>c.id===cls)?cls:(SS.getItem('eksir-cc')||S.classes[0].id);if(!S.classes.some(c=>c.id===cid))cid=S.classes[0].id;
+  mode=mode||SS.getItem('eksir-seatm')||'att';const c=seatCfg(cid);const st=Stats.studentsOf(cid);const d=today();
+  Object.keys(c.map).forEach(k=>{if(!st.some(s=>s.id===c.map[k]))delete c.map[k]});
+  const placed=new Set(Object.values(c.map));const free=st.filter(s=>!placed.has(s.id));
+  const rec=sid=>S.attendance.find(a=>a.id===d+'_'+sid);
+  const marksToday=sid=>S.marks.filter(m=>m.studentId===sid&&m.date===d).reduce((a,m)=>a+(m.v||0),0);
+  let pick=null;
+  v.innerHTML=`<div class="toolbar"><select class="input" id="c" style="width:auto">${classOptions(cid)}</select>
+    <div class="seg ctabs">${[['att','✅ الحضور'],['part','🙋 المشاركة'],['edit','✏️ ترتيب المقاعد']].map(([k,t])=>`<button data-md="${k}" class="${k===mode?'on':''}">${t}</button>`).join('')}</div><span class="grow"></span>
+    <button class="btn btn-ghost" id="rnd">🎲 قرعة</button><button class="btn btn-ghost" id="prt">🖨️ طباعة</button></div>
+   <div class="glass card"><div class="muted" style="font-size:13px;margin-bottom:8px">${mode==='att'?`المس المقعد لتغيير الحالة: حاضر ← غائب ← متأخر ← مستأذن. يُحفظ في حضور اليوم (${fmtDate(d)}). <button class="btn btn-ghost btn-sm" id="allp">✔ الكل حاضر</button>`:mode==='part'?'المس المقعد لإضافة نقطة «مشاركة» للطالب، والرقم يبين نقاطه اليوم.':'اختر طالباً من القائمة ثم المس المقعد لوضعه، والمس مقعداً مشغولاً لإفراغه أو لتبديله مع الطالب المختار.'}</div>
+    <div class="seat-board">📋 السبورة</div>
+    <div class="seat-grid" style="grid-template-columns:repeat(${c.cols},minmax(0,1fr))">${Array.from({length:c.rows*c.cols},(_,i)=>{const r=Math.floor(i/c.cols),k=r+'-'+(i%c.cols);const s=st.find(x=>x.id===c.map[k]);
+      if(!s)return `<div class="seat empty" data-k="${k}">${mode==='edit'?'＋':''}</div>`;const a=rec(s.id);const stt=a?.status||'';const mt=marksToday(s.id);
+      return `<div class="seat ${mode!=='edit'&&stt?'st-'+stt:''}" data-k="${k}" data-s="${s.id}"><div class="avatar" style="background:${avColor(s.name)}">${esc(initials(s.name))}</div><div class="seat-n">${esc(s.name.split(' ').slice(0,2).join(' '))}</div>${mode==='att'&&stt?`<span class="seat-st">${ATT[stt]}</span>`:''}${mode==='part'&&mt?`<span class="seat-st">${mt>0?'+':''}${fmtNum(mt)}</span>`:''}</div>`}).join('')}</div>
+    ${mode==='edit'?`<div class="toolbar" style="margin-top:12px"><label>الصفوف <input class="input" type="number" id="rw" min="1" max="12" value="${c.rows}" style="width:70px"></label><label>الأعمدة <input class="input" type="number" id="cl" min="1" max="12" value="${c.cols}" style="width:70px"></label><button class="btn btn-ghost btn-sm" id="aa">ترتيب أبجدي تلقائي</button><button class="btn btn-ghost btn-sm" id="ar">ترتيب عشوائي</button><button class="btn btn-ghost btn-sm" id="clr">إفراغ الكل</button></div>
+     <h3 style="margin-top:12px">طلاب بلا مقعد (${fmtNum(free.length)})</h3><div class="seat-free">${free.map(s=>`<button class="btn btn-ghost btn-sm" data-f="${s.id}">${esc(s.name)}</button>`).join('')||'<span class="muted">كل الطلاب في مقاعدهم ✔</span>'}</div>`:''}
+    ${mode!=='edit'&&free.length?`<div class="muted" style="font-size:12px;margin-top:8px">${fmtNum(free.length)} طالب بلا مقعد. رتّبهم من «ترتيب المقاعد».</div>`:''}</div>`;
+  $('#c',v).onchange=e=>{SS.setItem('eksir-cc',e.target.value);nav('#/seats/'+e.target.value)};
+  $$('[data-md]',v).forEach(b=>b.onclick=()=>{SS.setItem('eksir-seatm',b.dataset.md);nav('#/seats/'+cid+'/'+b.dataset.md)});
+  const setAtt=async(s,status)=>{const r=rec(s.id);await save('attendance',{...(r||{id:d+'_'+s.id,date:d,studentId:s.id,classId:s.classId,part:0}),status})};
+  $$('.seat[data-s]',v).forEach(el=>el.onclick=async()=>{const s=st.find(x=>x.id===el.dataset.s);
+    if(mode==='att'){const cur=rec(s.id)?.status;const nx=cur?ATT_CYCLE[(ATT_CYCLE.indexOf(cur)+1)%ATT_CYCLE.length]:'present';await setAtt(s,nx);route()}
+    else if(mode==='part'){await addMark(s.id,'part');floatPts(el,'+1');setTimeout(route,450)}
+    else{const k=el.dataset.k;if(pick){const o=Object.keys(c.map).find(x=>c.map[x]===pick);if(o)c.map[o]=c.map[k];else delete c.map[k];c.map[k]=pick;}else delete c.map[k];await seatSave(cid,c);route()}});
+  if(mode==='edit'){$$('[data-f]',v).forEach(b=>b.onclick=()=>{pick=pick===b.dataset.f?null:b.dataset.f;$$('[data-f]',v).forEach(x=>x.classList.toggle('btn-primary',x.dataset.f===pick))});
+    $$('.seat.empty',v).forEach(el=>el.onclick=async()=>{if(!pick)return toast('اختر طالباً من القائمة أولاً','bad');c.map[el.dataset.k]=pick;await seatSave(cid,c);route()});
+    const resize=async()=>{c.rows=Math.max(1,Math.min(12,+$('#rw',v).value||5));c.cols=Math.max(1,Math.min(12,+$('#cl',v).value||6));Object.keys(c.map).forEach(k=>{const [r,cc]=k.split('-').map(Number);if(r>=c.rows||cc>=c.cols)delete c.map[k]});await seatSave(cid,c);route()};
+    $('#rw',v).onchange=resize;$('#cl',v).onchange=resize;
+    const fill=async list=>{c.map={};list.slice(0,c.rows*c.cols).forEach((s,i)=>c.map[Math.floor(i/c.cols)+'-'+(i%c.cols)]=s.id);await seatSave(cid,c);route()};
+    $('#aa',v).onclick=()=>fill(st.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')));$('#ar',v).onclick=()=>fill(shuffle(st));
+    $('#clr',v).onclick=async()=>{if(!await confirmBox('إفراغ المقاعد','إزالة كل الطلاب من المقاعد؟ (لا يحذف أي بيانات)','إفراغ'))return;c.map={};await seatSave(cid,c);route()}}
+  if($('#allp',v))$('#allp',v).onclick=async()=>{const list=st.filter(s=>!rec(s.id));await saveMany('attendance',list.map(s=>({id:d+'_'+s.id,date:d,studentId:s.id,classId:s.classId,part:0,status:'present'})));toast(`سُجّل ${fmtNum(list.length)} حاضر`);route()};
+  $('#rnd',v).onclick=()=>{const seats=$$('.seat[data-s]',v).filter(el=>{const a=rec(el.dataset.s);return !a||a.status!=='absent'});if(!seats.length)return toast('لا يوجد طلاب حاضرون في المقاعد','bad');
+    let n=0;const tot=14+Math.floor(Math.random()*seats.length);const tick=()=>{seats.forEach(x=>x.classList.remove('seat-hl'));const el=seats[n%seats.length];el.classList.add('seat-hl');n++;if(n<=tot)setTimeout(tick,60+n*12);else{beep(990,.15,2);toast('🎲 '+st.find(s=>s.id===el.dataset.s).name)}};tick()};
+  $('#prt',v).onclick=()=>{const cell=k=>{const s=st.find(x=>x.id===c.map[k]);return `<td style="height:58px;width:${100/c.cols}%;text-align:center;font-size:12px">${s?esc(s.name):''}</td>`};
+    printHTML('خريطة المقاعد',`<h1>خريطة مقاعد ${esc(Stats.className(cid))}</h1><div style="text-align:center;border:2px solid #333;padding:6px;margin:10px 20%;font-weight:700">السبورة</div><table>${Array.from({length:c.rows},(_,r)=>`<tr>${Array.from({length:c.cols},(_,j)=>cell(r+'-'+j)).join('')}</tr>`).join('')}</table>`,{landscape:c.cols>6})};
+}};
+
+/* ================= مهام اليوم ================= */
+function todayTasks(){const d=today(),out=[];const dAgo=n=>{const x=parseD(d);x.setDate(x.getDate()-n);return ymd(x)};
+  /* حضور حصص اليوم المنتهية */
+  try{const t=ttCfg();const wd=new Date().getDay();const now=new Date();const nowM=now.getHours()*60+now.getMinutes();const seen=new Set();
+    if(wd<=4)t.times.forEach((tm,i)=>{const sl=t.slots[wd+'-'+i];if(!sl||!sl.cid||seen.has(sl.cid)||!S.classes.some(c=>c.id===sl.cid))return;if(toMin(tm[0])+10>nowM)return;seen.add(sl.cid);
+      if(!S.attendance.some(a=>a.classId===sl.cid&&a.date===d))out.push({k:'att-'+sl.cid,e:'✅',t:`سجّل حضور ${Stats.className(sl.cid)} (الحصة ${fmtNum(i+1)})`,h:'#/attendance/'+sl.cid,lv:'warn'})})}catch(e){}
+  /* مواعيد اليوم */
+  S.events.filter(e=>e.date===d&&!e.done).forEach(e=>out.push({k:'ev-'+e.id,e:'📅',t:`موعد اليوم: ${e.title||''}${e.time?' ('+e.time+')':''}`,h:'#/calendar',lv:'info'}));
+  /* غياب متكرر بلا تواصل */
+  S.students.forEach(s=>{const n=S.attendance.filter(a=>a.studentId===s.id&&a.status==='absent'&&a.date>=dAgo(14)).length;if(n>=3&&!S.contacts.some(c=>c.studentId===s.id&&c.date>=dAgo(7)))out.push({k:'abs-'+s.id,e:'🚨',t:`${s.name}: غاب ${fmtNum(n)} مرات خلال أسبوعين ولم يُتواصل مع ولي أمره`,h:'#/student/'+s.id,lv:'bad'})});
+  /* تقويمات لم تكتمل درجاتها */
+  S.assessments.filter(a=>!a.periodOut&&a.date&&a.date<=d&&a.date>=dAgo(30)).forEach(a=>{const st=Stats.studentsOf(a.classId);const miss=st.filter(s=>{const sc=S.scores.find(x=>x.id===a.id+'_'+s.id);return !sc||sc.score===''||sc.score==null}).length;
+    if(st.length&&miss)out.push({k:'as-'+a.id,e:'📝',t:`«${a.title}» لـ ${Stats.className(a.classId)}: ${fmtNum(miss)} درجة لم تُرصد`,h:'#/assessment/'+a.id,lv:'warn'})});
+  /* خطط علاجية تحتاج متابعة */
+  S.plans.filter(p=>p.status==='active').forEach(p=>{const last=(p.follow||[]).map(f=>f.date).sort().pop()||p.created;const s=S.students.find(x=>x.id===p.studentId);if(!s)return;
+    if(p.review&&p.review<=d)out.push({k:'pr-'+p.id,e:'🩺',t:`حان موعد مراجعة الخطة العلاجية لـ ${s.name}`,h:'#/plan/'+p.id,lv:'bad'});else if(last<=dAgo(7))out.push({k:'pf-'+p.id,e:'🩺',t:`الخطة العلاجية لـ ${s.name} بلا متابعة منذ أسبوع`,h:'#/plan/'+p.id,lv:'warn'})});
+  /* دروس متأخرة عن الخطة */
+  try{S.courses.forEach(c=>{const p=pacPlan(c.id);if(p&&p.late.length)out.push({k:'pac-'+c.id,e:'📆',t:`${c.name}: ${fmtNum(p.late.length)} درس متأخر عن خطة التوزيع (أقدمها «${p.late[0].t.title}»)`,h:'#/pacing',lv:'warn'})})}catch(e){}
+  /* نسخة احتياطية */
+  const lb=LS.getItem('eksir-lastbackup');if(!ART&&S.students.length&&(!lb||Date.now()-Number(lb)>7*864e5))out.push({k:'bk',e:'💾',t:'خذ نسخة احتياطية (آخر نسخة منذ أكثر من أسبوع)',h:'#/settings',lv:'info'});
+  const dis=JSON.parse(LS.getItem('eksir-tdone-'+d)||'[]');return out.map(x=>({...x,done:dis.includes(x.k)}))}
+function todayTasksCard(){const ts=todayTasks();if(!ts.length&&!S.students.length)return '';const open=ts.filter(t=>!t.done);
+  return `<div class="glass card" style="margin-bottom:16px" id="tasksCard"><h3>✅ مهام اليوم <span class="pill ${open.length?'warn':'good'}">${open.length?fmtNum(open.length)+' مهمة':'لا مهام 🎉'}</span></h3>
+   ${ts.length?`<div class="list">${ts.sort((a,b)=>a.done-b.done).map(t=>`<div class="li task ${t.done?'done':''}"><input type="checkbox" data-tk="${t.k}" ${t.done?'checked':''} style="width:18px;height:18px"><span style="font-size:20px">${t.e}</span><a href="${t.h}" style="flex:1;color:inherit;text-decoration:none">${esc(t.t)}</a><span class="pill ${t.lv}" style="font-size:10px">${t.lv==='bad'?'مهم':t.lv==='warn'?'اليوم':'تذكير'}</span></div>`).join('')}</div>`:'<div class="muted">كل شيء تمام، لا توجد مهام معلّقة.</div>'}</div>`}
+function wireTasks(v){$$('[data-tk]',v).forEach(c=>c.onchange=()=>{const key='eksir-tdone-'+today();const s=new Set(JSON.parse(LS.getItem(key)||'[]'));c.checked?s.add(c.dataset.tk):s.delete(c.dataset.tk);LS.setItem(key,JSON.stringify([...s]));const el=$('#tasksCard',v);if(el){const n=document.createElement('div');n.innerHTML=todayTasksCard();el.replaceWith(n.firstElementChild);wireTasks(v)}})}
+
+/* ================= التقرير الأسبوعي ================= */
+function weekData(ws){const we=ymd(new Date(parseD(ws).getTime()+4*864e5));const inW=x=>x&&x>=ws&&x<=we;
+  const cls=S.classes.map(c=>{const att=S.attendance.filter(a=>a.classId===c.id&&inW(a.date));const days=[...new Set(att.map(a=>a.date))];const pres=att.filter(a=>a.status==='present'||a.status==='late').length;
+    const as=S.assessments.filter(a=>a.classId===c.id&&inW(a.date)&&!a.periodOut).map(a=>({a,avg:Stats.avg(x=>x.assessmentId===a.id)}));
+    const crs=guessCourse(c.id);const tps=S.topics.filter(t=>t.courseId===crs&&inW(t.done));const preps=S.preps.filter(p=>(p.exec||[]).some(x=>x.classId===c.id&&inW(x.date)));
+    const mk=S.marks.filter(m=>m.classId===c.id&&inW(m.date));const ct=S.contacts.filter(x=>x.classId===c.id&&inW(x.date));
+    return{c,days:days.length,rate:att.length?pres/att.length*100:null,absent:att.filter(a=>a.status==='absent').length,as,tps,preps,mkPos:mk.filter(m=>(m.v||0)>0).length,mkNeg:mk.filter(m=>(m.v||0)<0).length,ct:ct.length}});
+  const plansNew=S.plans.filter(p=>inW(p.created)),plansF=S.plans.filter(p=>(p.follow||[]).some(f=>inW(f.date)));const labs=S.evidence.filter(e=>e.labx&&inW(e.date));const ev=S.evidence.filter(e=>inW(e.date));
+  return{ws,we,cls,plansNew,plansF,labs,ev}}
+const sundayStr=d=>{const x=parseD(d);x.setDate(x.getDate()-x.getDay());return ymd(x)};
+function weeklyHTML(D,print){const I=pfInfo();const row=(a,b)=>`<tr><th style="width:34%">${a}</th><td>${b}</td></tr>`;
+  return `${print?`<h1>التقرير الأسبوعي لمعلم الكيمياء</h1><div class="muted">${esc(I.school)} · ${esc(S.profile.term||'')}</div>`:''}<p><b>الأسبوع:</b> من الأحد ${fmtDate(D.ws)} إلى الخميس ${fmtDate(D.we)} (${fmtHijri(D.ws)})</p>
+   ${D.cls.map(x=>`<h2>${esc(x.c.name)}</h2><table>${row('الدروس المنجزة',x.tps.length?x.tps.map(t=>esc(t.title)).join('، '):'—')}${row('الدروس المنفذة من التحضير',x.preps.length?x.preps.map(p=>esc(S.topics.find(t=>t.id===p.id||t.id===p.topicId)?.title||'درس')).join('، '):'—')}
+     ${row('الحضور',x.days?`${fmtNum(x.days)} يوم مسجّل · نسبة الحضور ${fmtPct(x.rate)} · حالات الغياب ${fmtNum(x.absent)}`:'لم يُسجّل')}
+     ${row('التقويمات',x.as.length?x.as.map(({a,avg})=>`${esc(a.title)} (المتوسط ${avg==null?'—':fmtPct(avg)})`).join('، '):'—')}${row('نقاط المتابعة',`إيجابية ${fmtNum(x.mkPos)} · سلبية ${fmtNum(x.mkNeg)}`)}${row('التواصل مع أولياء الأمور',fmtNum(x.ct))}</table>`).join('')}
+   <h2>على مستوى جميع الفصول</h2><table>${row('خطط علاجية جديدة',fmtNum(D.plansNew.length))}${row('متابعات للخطط العلاجية',fmtNum(D.plansF.length))}${row('تجارب عملية منفذة',D.labs.length?D.labs.map(e=>esc(e.title)).join('، '):'—')}${row('شواهد أداء موثقة',fmtNum(D.ev.length))}</table>
+   ${print?`<table style="margin-top:22px"><tr><th>معلم المادة</th><td>${esc(I.teacher)}</td><th>التوقيع</th><td style="width:20%"></td></tr><tr><th>مدير المدرسة</th><td>${esc(I.principal)}</td><th>التوقيع</th><td></td></tr></table>`:''}`}
+PAGES.weekly={title:'التقرير الأسبوعي',render(v,ws){ws=ws&&/^\d{4}-\d\d-\d\d$/.test(ws)?sundayStr(ws):sundayStr(today());const D=weekData(ws);const sh=n=>{const x=parseD(ws);x.setDate(x.getDate()+7*n);return ymd(x)};
+  v.innerHTML=`<div class="toolbar"><a class="btn btn-ghost btn-sm" href="#/weekly/${sh(-1)}">→ الأسبوع السابق</a><b>${fmtDate(D.ws)} – ${fmtDate(D.we)}</b>${ws<sundayStr(today())?`<a class="btn btn-ghost btn-sm" href="#/weekly/${sh(1)}">الأسبوع التالي ←</a>`:''}<span class="grow"></span><button class="btn btn-ghost" id="ev">📁 حفظه كشاهد</button><button class="btn btn-primary" id="pr">🖨️ طباعة / PDF</button></div>
+   <div class="glass card weekly">${weeklyHTML(D,false)}</div>`;
+  $('#pr',v).onclick=()=>printHTML('التقرير الأسبوعي '+D.ws,weeklyHTML(D,true));
+  $('#ev',v).onclick=()=>evEdit({type:'report',el:'duties',title:`التقرير الأسبوعي (${fmtDate(D.ws)} – ${fmtDate(D.we)})`,date:D.we,steps:D.cls.map(x=>`${x.c.name}: ${fmtNum(x.tps.length)} درس منجز، حضور ${x.rate==null?'—':fmtPct(x.rate)}، ${fmtNum(x.as.length)} تقويم`).join('\n')});
+}};
+
+/* ================= مختبر الصيغ الأيونية ================= */
+const CATIONS=[['Li','الليثيوم','lithium',1],['Na','الصوديوم','sodium',1],['K','البوتاسيوم','potassium',1],['NH4','الأمونيوم','ammonium',1,1],['Ag','الفضة','silver',1],['Cu','النحاس I','copper(I)',1],
+ ['Mg','المغنيسيوم','magnesium',2],['Ca','الكالسيوم','calcium',2],['Ba','الباريوم','barium',2],['Zn','الخارصين','zinc',2],['Cu','النحاس II','copper(II)',2],['Fe','الحديد II','iron(II)',2],['Pb','الرصاص II','lead(II)',2],
+ ['Fe','الحديد III','iron(III)',3],['Al','الألومنيوم','aluminium',3]];
+const ANIONS=[['F','فلوريد','fluoride',1],['Cl','كلوريد','chloride',1],['Br','بروميد','bromide',1],['I','يوديد','iodide',1],['OH','هيدروكسيد','hydroxide',1,1],['NO3','نترات','nitrate',1,1],['NO2','نتريت','nitrite',1,1],
+ ['HCO3','كربونات هيدروجينية','hydrogen carbonate',1,1],['CH3COO','أسيتات','acetate',1,1],['MnO4','برمنجنات','permanganate',1,1],['ClO3','كلورات','chlorate',1,1],['CN','سيانيد','cyanide',1,1],
+ ['O','أكسيد','oxide',2],['S','كبريتيد','sulfide',2],['SO4','كبريتات','sulfate',2,1],['SO3','كبريتيت','sulfite',2,1],['CO3','كربونات','carbonate',2,1],['CrO4','كرومات','chromate',2,1],['Cr2O7','ثنائي كرومات','dichromate',2,1],
+ ['N','نيتريد','nitride',3],['P','فوسفيد','phosphide',3],['PO4','فوسفات','phosphate',3,1]];
+const subN=s=>String(s).replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]);
+const supQ=(q,neg)=>(q>1?String(q).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]):'')+(neg?'⁻':'⁺');
+function ionicCompound(ci,ai,oc,oa){const c=CATIONS[ci],a=ANIONS[ai];const g=gcd(c[3],a[3]);const nc=oc||a[3]/g,na=oa||c[3]/g;
+  const part=(sym,poly,n)=>n>1?(poly?`(${subN(sym)})${subN(n)}`:subN(sym)+subN(n)):subN(sym);
+  const f=a[0]==='CH3COO'?`${part('CH3COO',1,na)}${part(c[0],c[4],nc)}`:`${part(c[0],c[4],nc)}${part(a[0],a[4],na)}`;
+  return{f,nc,na,ar:`${a[1]} ${c[1]}`,en:`${c[2]} ${a[2]}`,c,a,cIon:subN(c[0])+supQ(c[3]),aIon:subN(a[0])+supQ(a[3],1)}}
+function ionsUI(host,tab){tab=tab||'build';
+  host.innerHTML=`<div class="toolbar"><div class="seg ctabs"><button data-it="build" class="${tab==='build'?'on':''}">⚗️ كوّن الصيغة</button><button data-it="game" class="${tab==='game'?'on':''}">🎮 لعبة «كوّن المركب»</button><button data-it="table" class="${tab==='table'?'on':''}">📋 جدول الأيونات</button></div></div><div id="ib"></div>`;
+  $$('[data-it]',host).forEach(b=>b.onclick=()=>ionsUI(host,b.dataset.it));const box=$('#ib',host);
+  const chip=(x,i,k,sel)=>`<button class="ion ${sel?'on':''} ${k}" data-${k}="${i}"><b dir="ltr">${subN(x[0])}<sup>${supQ(x[3],k==='an').replace(/[⁺⁻]/,m=>m)}</sup></b><span>${x[1]}</span></button>`;
+  if(tab==='build'){let ci=+(SS.getItem('eksir-ci')||1),ai=+(SS.getItem('eksir-ai')||1);
+    const draw=()=>{const r=ionicCompound(ci,ai);SS.setItem('eksir-ci',ci);SS.setItem('eksir-ai',ai);
+      box.innerHTML=`<div class="grid row2"><div class="glass card"><h3>الأيون الموجب (الكاتيون)</h3><div class="ion-list">${CATIONS.map((x,i)=>chip(x,i,'cat',i===ci)).join('')}</div></div><div class="glass card"><h3>الأيون السالب (الأنيون)</h3><div class="ion-list">${ANIONS.map((x,i)=>chip(x,i,'an',i===ai)).join('')}</div></div></div>
+       <div class="glass card" style="margin-top:14px;text-align:center"><div class="ion-res" dir="ltr">${r.f}</div><div style="font-size:22px;font-weight:800">${r.ar}</div><div class="muted" dir="ltr" style="font-size:16px">${r.en}</div>
+        <div class="ion-steps"><div><b>١. الأيونان</b><span dir="ltr">${r.cIon} &nbsp;+&nbsp; ${r.aIon}</span></div><div><b>٢. طريقة التقاطع</b><span>شحنة الأنيون (${fmtNum(r.a[3])}) تصبح عدد الكاتيون، وشحنة الكاتيون (${fmtNum(r.c[3])}) تصبح عدد الأنيون، ثم نختصر</span></div>
+        <div><b>٣. التحقق</b><span dir="ltr">(${fmtNum(r.nc)} × ${r.c[3]}+) + (${fmtNum(r.na)} × ${r.a[3]}−) = 0 ✔</span></div>${(r.c[4]&&r.nc>1)||(r.a[4]&&r.na>1)?'<div><b>٤. الأقواس</b><span>الأيون عديد الذرات يوضع بين قوسين إذا تكرر</span></div>':''}</div></div>`;
+      $$('[data-cat]',box).forEach(b=>b.onclick=()=>{ci=+b.dataset.cat;draw()});$$('[data-an]',box).forEach(b=>b.onclick=()=>{ai=+b.dataset.an;draw()})};draw()}
+  else if(tab==='table'){box.innerHTML=`<div class="grid row2"><div class="glass card"><h3>الأيونات الموجبة</h3><table class="tbl"><tbody>${CATIONS.map(x=>`<tr><td dir="ltr" style="font-weight:700">${subN(x[0])}${supQ(x[3])}</td><td>أيون ${x[1]}</td><td dir="ltr" class="muted">${x[2]}</td></tr>`).join('')}</tbody></table></div><div class="glass card"><h3>الأيونات السالبة</h3><table class="tbl"><tbody>${ANIONS.map(x=>`<tr><td dir="ltr" style="font-weight:700">${subN(x[0])}${supQ(x[3],1)}</td><td>${x[1]}${x[4]?' <span class="pill" style="font-size:10px">عديد الذرات</span>':''}</td><td dir="ltr" class="muted">${x[2]}</td></tr>`).join('')}</tbody></table></div></div>`}
+  else{const G=window.__ig||(window.__ig={sc:0,n:0,streak:0,best:0,mode:'name'});
+    const q=()=>{const ci=Math.floor(Math.random()*CATIONS.length),ai=Math.floor(Math.random()*ANIONS.length);const r=ionicCompound(ci,ai);const opts=new Map([[r.f,1]]);let guard=0;
+      const wrong=[[1,1],[r.na,r.nc],[r.c[3],r.a[3]],[1,2],[2,1],[3,2],[2,3]];
+      while(opts.size<4&&guard++<200){const t=Math.random();let w;if(t<.55){const [x,y]=wrong[Math.floor(Math.random()*wrong.length)];w=ionicCompound(ci,ai,x,y).f}else if(t<.8)w=ionicCompound(Math.floor(Math.random()*CATIONS.length),ai).f;else w=ionicCompound(ci,Math.floor(Math.random()*ANIONS.length)).f;
+        if(w&&!opts.has(w))opts.set(w,0)}
+      return{r,opts:shuffle([...opts.keys()])}};
+    let cur=q(),ans=null;
+    const draw=()=>{box.innerHTML=`<div class="glass card ig"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="pill info">النقاط ${fmtNum(G.sc)} / ${fmtNum(G.n)}</span><span class="pill warn">🔥 متتالية ${fmtNum(G.streak)}</span><span class="pill good">أفضل ${fmtNum(G.best)}</span><span class="grow"></span><button class="btn btn-ghost btn-sm" id="rs">↺ من جديد</button></div>
+       <div class="muted" style="margin-top:14px">ما صيغة المركب؟</div><div class="ig-q">${cur.r.ar}</div><div class="ig-ch">${cur.opts.map(o=>`<button class="ig-o ${ans?(o===cur.r.f?'ok':o===ans?'no':'dim'):''}" data-o="${o}" dir="ltr">${o}</button>`).join('')}</div>
+       ${ans?`<div style="text-align:center;margin-top:12px"><div class="muted">${cur.r.cIon} + ${cur.r.aIon} → <b dir="ltr">${cur.r.f}</b></div><button class="btn btn-primary" id="nx" style="margin-top:8px">السؤال التالي ⏭</button></div>`:''}</div>`;
+      $$('[data-o]',box).forEach(b=>b.onclick=()=>{if(ans)return;ans=b.dataset.o;G.n++;if(ans===cur.r.f){G.sc++;G.streak++;G.best=Math.max(G.best,G.streak);beep(880,.12)}else{G.streak=0;beep(220,.25)}draw()});
+      if($('#nx',box))$('#nx',box).onclick=()=>{cur=q();ans=null;draw()};$('#rs',box).onclick=()=>{Object.assign(G,{sc:0,n:0,streak:0});cur=q();ans=null;draw()}};draw()}}
+PAGES.ions={title:'مختبر الصيغ الأيونية',render(v,tab){ionsUI(v,tab)}};
+
+/* ================= جزيئات عضوية ثلاثية الأبعاد (هندسة محسوبة بطريقة مسافات الروابط) ================= */
+const ORG_LEN={'C-C':1.75,'C-H':1.3,'C-O':1.65,'O-H':1.15,'C-N':1.7,'N-H':1.2,'C-Cl':2.0};
+function orgBuild(atoms,bonds,seed=7,flat=false){const n=atoms.length;const rnd=seedRng('org'+seed+atoms.join(''));const P=atoms.map(()=>[rnd()*4-2,rnd()*4-2,flat?0:rnd()*4-2]);
+  const len=(a,b,o)=>{const k=[atoms[a],atoms[b]].sort().join('-');let L=ORG_LEN[k]||ORG_LEN[[atoms[b],atoms[a]].join('-')]||1.6;return o===2?L*.87:o===3?L*.78:L};
+  const nb=atoms.map(()=>[]);bonds.forEach(([a,b,o])=>{nb[a].push([b,o||1]);nb[b].push([a,o||1])});
+  const C=[];bonds.forEach(([a,b,o])=>C.push([a,b,len(a,b,o),1]));
+  nb.forEach((l,c)=>{const hasD=l.some(x=>x[1]===2),hasT=l.some(x=>x[1]===3);const ang=hasT?180:hasD||(atoms[c]==='C'&&l.length===3)?120:atoms[c]==='O'?105:atoms[c]==='N'?107:109.5;
+    for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const a=l[i][0],b=l[j][0];const la=len(c,a,l[i][1]),lb=len(c,b,l[j][1]);C.push([a,b,Math.sqrt(la*la+lb*lb-2*la*lb*Math.cos(ang*Math.PI/180)),.6])}});
+  const bonded=new Set(C.map(([a,b])=>a<b?a+'_'+b:b+'_'+a));
+  for(let it=0;it<3000;it++){const lr=it<2000?.06:.02;const F=P.map(()=>[0,0,0]);
+    C.forEach(([a,b,d,w])=>{const v=[0,1,2].map(k=>P[b][k]-P[a][k]);const r=Math.hypot(...v)||1e-6;const f=w*(r-d)/r;for(let k=0;k<3;k++){F[a][k]+=f*v[k];F[b][k]-=f*v[k]}});
+    for(let a=0;a<n;a++)for(let b=a+1;b<n;b++){if(bonded.has(a+'_'+b))continue;const v=[0,1,2].map(k=>P[b][k]-P[a][k]);const r=Math.hypot(...v)||1e-6;const m=atoms[a]==='H'&&atoms[b]==='H'?2.3:2.9;if(r<m){const f=-.15*(m-r)/r;for(let k=0;k<3;k++){F[a][k]+=f*v[k];F[b][k]-=f*v[k]}}}
+    for(let a=0;a<n;a++)for(let k=0;k<(flat?2:3);k++)P[a][k]+=lr*F[a][k]}
+  const cen=[0,1,2].map(k=>P.reduce((s,p)=>s+p[k],0)/n);
+  return{atoms:atoms.map((e,i)=>({e,p:P[i].map((x,k)=>x-cen[k])})),bonds:bonds.map(([a,b,o])=>({a,b,order:o||1})),lobes:[]}}
+function orgMol(spec){/* spec: heavy atoms [e,nH], bonds between heavy atoms [a,b,order] */const atoms=spec.h.map(x=>x[0]);const bonds=spec.b.slice();spec.h.forEach(([e,nH],i)=>{for(let j=0;j<nH;j++){atoms.push('H');bonds.push([i,atoms.length-1,1])}});let cache=null;return()=>cache?JSON.parse(JSON.stringify(cache)):(cache=orgBuild(atoms,bonds,spec.seed||7,!!spec.flat),JSON.parse(JSON.stringify(cache)))}
+const ORG_MOLS={
+ c2h6:{name:'الإيثان',f:'C₂H₆',shape:'رباعي الأوجه حول كل ذرة كربون',angle:'≈109.5°',pol:'غير قطبي',hyb:'sp³',bond:'روابط أحادية فقط (ألكان مشبع)',lessons:['crs3:5-2'],spec:{h:[['C',3],['C',3]],b:[[0,1,1]]}},
+ c3h8:{name:'البروبان',f:'C₃H₈',shape:'سلسلة متعرجة',angle:'≈109.5°',pol:'غير قطبي',hyb:'sp³',bond:'روابط أحادية فقط',lessons:['crs3:5-2'],spec:{h:[['C',3],['C',2],['C',3]],b:[[0,1],[1,2]]}},
+ butane:{name:'البيوتان العادي',f:'C₄H₁₀',shape:'سلسلة مستقيمة متعرجة',angle:'≈109.5°',pol:'غير قطبي',hyb:'sp³',bond:'متشكل بنائي للأيزوبيوتان',lessons:['crs3:5-2','crs3:5-4'],spec:{h:[['C',3],['C',2],['C',2],['C',3]],b:[[0,1],[1,2],[2,3]]}},
+ isobutane:{name:'الأيزوبيوتان (٢-ميثيل بروبان)',f:'C₄H₁₀',shape:'سلسلة متفرعة',angle:'≈109.5°',pol:'غير قطبي',hyb:'sp³',bond:'متشكل بنائي للبيوتان العادي (الصيغة الجزيئية نفسها)',lessons:['crs3:5-4'],spec:{h:[['C',1],['C',3],['C',3],['C',3]],b:[[0,1],[0,2],[0,3]]}},
+ benzene:{name:'البنزين',f:'C₆H₆',shape:'حلقة سداسية مستوية',angle:'120°',pol:'غير قطبي',hyb:'sp²',bond:'إلكترونات غير متمركزة (روابط متبادلة أحادية وثنائية)',lessons:['crs3:5-5'],spec:{flat:1,h:[['C',1],['C',1],['C',1],['C',1],['C',1],['C',1]],b:[[0,1,2],[1,2,1],[2,3,2],[3,4,1],[4,5,2],[5,0,1]]}},
+ ch3cl:{name:'كلوروميثان',f:'CH₃Cl',shape:'رباعي الأوجه',angle:'≈109.5°',pol:'قطبي',hyb:'sp³',bond:'هاليد ألكيل: ذرة كلور مكان هيدروجين',lessons:['crs3:6-1'],spec:{h:[['C',3],['Cl',0]],b:[[0,1]]}},
+ methanol:{name:'الميثانول',f:'CH₃OH',shape:'رباعي حول C ومنحنٍ حول O',angle:'≈109° و 105°',pol:'قطبي',hyb:'sp³',bond:'كحول: مجموعة الهيدروكسيل OH',lessons:['crs3:6-2'],spec:{h:[['C',3],['O',1]],b:[[0,1]]}},
+ ethanol:{name:'الإيثانول',f:'C₂H₅OH',shape:'رباعي حول C ومنحنٍ حول O',angle:'≈109° و 105°',pol:'قطبي (روابط هيدروجينية)',hyb:'sp³',bond:'كحول: مجموعة الهيدروكسيل OH',lessons:['crs3:6-2'],spec:{h:[['C',3],['C',2],['O',1]],b:[[0,1],[1,2]]}},
+ dme:{name:'ثنائي ميثيل إيثر',f:'CH₃OCH₃',shape:'منحنٍ حول O',angle:'≈110°',pol:'قطبي ضعيف',hyb:'sp³',bond:'إيثر: ذرة O بين مجموعتي ألكيل، متشكل للإيثانول',lessons:['crs3:6-2','crs3:5-4'],spec:{h:[['C',3],['O',0],['C',3]],b:[[0,1],[1,2]]}},
+ ch3nh2:{name:'ميثيل أمين',f:'CH₃NH₂',shape:'هرمي حول N',angle:'≈107°',pol:'قطبي',hyb:'sp³',bond:'أمين: مجموعة NH₂',lessons:['crs3:6-2'],spec:{h:[['C',3],['N',2]],b:[[0,1]]}},
+ hcho:{name:'الميثانال (الفورمالديهايد)',f:'HCHO',shape:'مثلث مستوٍ',angle:'≈120°',pol:'قطبي',hyb:'sp²',bond:'ألدهيد: مجموعة الكربونيل C=O في طرف السلسلة',lessons:['crs3:6-3'],spec:{h:[['C',2],['O',0]],b:[[0,1,2]]}},
+ acetone:{name:'البروبانون (الأسيتون)',f:'CH₃COCH₃',shape:'مثلث مستوٍ حول C=O',angle:'≈120°',pol:'قطبي',hyb:'sp² و sp³',bond:'كيتون: مجموعة الكربونيل داخل السلسلة',lessons:['crs3:6-3'],spec:{h:[['C',3],['C',0],['C',3],['O',0]],b:[[0,1],[1,2],[1,3,2]]}},
+ acetic:{name:'حمض الإيثانويك (الأسيتيك)',f:'CH₃COOH',shape:'مثلث مستوٍ حول مجموعة الكربوكسيل',angle:'≈120°',pol:'قطبي',hyb:'sp² و sp³',bond:'حمض كربوكسيلي: مجموعة COOH',lessons:['crs3:6-3','crs3:2-1'],spec:{h:[['C',3],['C',0],['O',0],['O',1]],b:[[0,1],[1,2,2],[1,3]]}},
+ etac:{name:'إيثانوات الإيثيل (أسيتات الإيثيل)',f:'CH₃COOC₂H₅',shape:'مستوٍ حول مجموعة الإستر',angle:'≈120°',pol:'قطبي',hyb:'sp² و sp³',bond:'إستر: رائحة الفواكه، من تفاعل حمض مع كحول',lessons:['crs3:6-3','crs3:6-4'],spec:{h:[['C',3],['C',0],['O',0],['O',0],['C',2],['C',3]],b:[[0,1],[1,2,2],[1,3],[3,4],[4,5]]}}};
+Object.entries(ORG_MOLS).forEach(([k,m])=>{if(!MOLS[k])MOLS[k]={...m,org:true,build:orgMol(m.spec)}});
+
+/* ================= بطاقات المراجعة ================= */
+const CARDS={
+ 'crs3:1-1':[['المخلوط','مزيج من مادتين أو أكثر تحتفظ كل منها بخواصها، ويمكن فصلها بطرق فيزيائية.'],['المخلوط المعلّق','مخلوط غير متجانس تترسب جسيماته عند تركه، ويمكن فصله بالترشيح (مثل الماء والرمل).'],['المخلوط الغروي','مخلوط غير متجانس جسيماته متوسطة الحجم لا تترسب (مثل الحليب).'],['الحركة البراونية','حركة عشوائية متعرجة لجسيمات الغرويات بسبب تصادمها مع جزيئات الوسط.'],['تأثير تندال','تشتت الضوء بواسطة جسيمات الغروي فيظهر مسار الشعاع.'],['المحلول','مخلوط متجانس من مذاب ومذيب، جسيماته صغيرة جداً لا تترسب ولا تشتت الضوء.'],['الذوبانية (القابلية للذوبان)','قدرة المادة على الذوبان في مذيب معين.']],
+ 'crs3:1-2':[['التركيز','مقياس لكمية المذاب في كمية محددة من المذيب أو المحلول.'],['النسبة المئوية بالكتلة','(كتلة المذاب ÷ كتلة المحلول) × ١٠٠'],['النسبة المئوية بالحجم','(حجم المذاب ÷ حجم المحلول) × ١٠٠'],['المولارية M','عدد مولات المذاب في لتر من المحلول: M = n ÷ V(L)'],['المولالية m','عدد مولات المذاب في كيلوجرام من المذيب.'],['الكسر المولي X','عدد مولات المكون ÷ عدد المولات الكلي في المحلول.'],['قانون التخفيف','M₁V₁ = M₂V₂ (عدد مولات المذاب ثابت عند التخفيف).']],
+ 'crs3:1-3':[['الذوبان (التميؤ عند الماء)','إحاطة جسيمات المذاب بجزيئات المذيب.'],['المذيب يذيب شبيهه','المواد القطبية تذوب في المذيبات القطبية، وغير القطبية في غير القطبية.'],['حرارة المحلول','التغير في الطاقة المصاحب لتكوين المحلول، قد يكون طارداً أو ماصاً.'],['عوامل تزيد سرعة الذوبان','التحريك، وزيادة مساحة السطح (الطحن)، ورفع درجة الحرارة.'],['المحلول المشبع','يحتوي أقصى كمية من المذاب عند درجة حرارة وضغط معينين.'],['المحلول فوق المشبع','يحتوي مذاباً أكثر من المحلول المشبع، وهو غير مستقر.'],['قانون هنري','ذائبية الغاز تتناسب طردياً مع ضغطه فوق السائل: S₁/P₁ = S₂/P₂']],
+ 'crs3:1-4':[['الخواص الجامعة','خواص تعتمد على عدد جسيمات المذاب لا على نوعها.'],['الانخفاض في الضغط البخاري','إضافة مذاب غير متطاير تقلل الضغط البخاري للمذيب.'],['الارتفاع في درجة الغليان','ΔTb = Kb × m'],['الانخفاض في درجة التجمد','ΔTf = Kf × m'],['الضغط الأسموزي','الضغط الإضافي اللازم لمنع انتقال المذيب عبر غشاء شبه منفذ.'],['الإلكتروليت والخواص الجامعة','المركب الأيوني يتفكك إلى عدة أيونات فيكون أثره أكبر (NaCl يعطي جسيمين).']],
+ 'crs3:2-1':[['حمض أرهينيوس','مادة تحتوي هيدروجين وتتأين في الماء منتجة أيونات H⁺.'],['قاعدة أرهينيوس','مادة تحتوي مجموعة OH وتتفكك في الماء منتجة أيونات OH⁻.'],['حمض برونستد-لوري','مادة مانحة للبروتون H⁺.'],['قاعدة برونستد-لوري','مادة مستقبلة للبروتون H⁺.'],['الزوج المترافق','حمض وقاعدة يختلفان ببروتون واحد (مثل HCl و Cl⁻).'],['المادة المترددة','مادة تسلك سلوك الحمض أو القاعدة حسب الظروف (مثل الماء).'],['حمض لويس','مادة مستقبلة لزوج إلكترونات.']],
+ 'crs3:2-2':[['الحمض القوي','يتأين كلياً في الماء (مثل HCl و HNO₃ و H₂SO₄).'],['الحمض الضعيف','يتأين جزئياً في الماء (مثل CH₃COOH).'],['ثابت تأين الحمض Ka','قيمته تعبّر عن قوة الحمض: كلما كبرت كان الحمض أقوى.'],['القاعدة القوية','تتفكك كلياً (مثل NaOH و KOH).'],['ثابت تأين القاعدة Kb','كلما كبرت قيمته كانت القاعدة أقوى.']],
+ 'crs3:2-3':[['ثابت تأين الماء Kw','[H⁺][OH⁻] = 1.0 × 10⁻¹⁴ عند ٢٥°س'],['الرقم الهيدروجيني pH','pH = −log[H⁺]'],['الرقم الهيدروكسيدي pOH','pOH = −log[OH⁻]'],['العلاقة بين pH و pOH','pH + pOH = 14'],['المحلول المتعادل','[H⁺] = [OH⁻] و pH = 7 عند ٢٥°س'],['المحلول الحمضي','pH أقل من 7 و [H⁺] أكبر من [OH⁻]'],['المحلول القاعدي','pH أكبر من 7 و [OH⁻] أكبر من [H⁺]']],
+ 'crs3:2-4':[['تفاعل التعادل','حمض + قاعدة ← ملح + ماء'],['المعايرة','إضافة محلول معلوم التركيز تدريجياً لتحديد تركيز محلول آخر.'],['نقطة التكافؤ','النقطة التي يتساوى عندها عدد مولات H⁺ وOH⁻.'],['نقطة النهاية','النقطة التي يتغير عندها لون الكاشف.'],['الكاشف','حمض أو قاعدة ضعيفة يتغير لونها حسب pH.'],['تميؤ الملح','تفاعل أيونات الملح مع الماء فينتج محلول حمضي أو قاعدي.'],['المحلول المنظم','محلول يقاوم التغير في pH عند إضافة كمية قليلة من حمض أو قاعدة.']],
+ 'crs3:3-1':[['الأكسدة','فقد الإلكترونات (زيادة عدد التأكسد).'],['الاختزال','كسب الإلكترونات (نقص عدد التأكسد).'],['العامل المؤكسد','المادة التي تُختزل وتسبب أكسدة غيرها.'],['العامل المختزل','المادة التي تتأكسد وتسبب اختزال غيرها.'],['عدد التأكسد','الشحنة التي تكون للذرة لو انتقلت إلكترونات روابطها كلياً للذرة الأعلى كهروسالبية.'],['عدد تأكسد العنصر الحر','صفر (مثل Na و O₂).']],
+ 'crs3:3-2':[['طريقة عدد التأكسد','موازنة التغير الكلي في أعداد التأكسد بين المادة المتأكسدة والمختزلة.'],['نصف التفاعل','جزء التفاعل الذي يمثل الأكسدة فقط أو الاختزال فقط.'],['طريقة نصف التفاعل','موازنة كل نصف تفاعل على حدة ثم جمعهما بعد مساواة الإلكترونات.'],['الأيونات المتفرجة','أيونات لا تشارك في التفاعل وتُحذف من المعادلة الأيونية الصافية.']],
+ 'crs3:4-1':[['الخلية الجلفانية','خلية تحوّل الطاقة الكيميائية إلى كهربائية من تفاعل أكسدة واختزال تلقائي.'],['المصعد (الأنود)','القطب الذي تحدث عنده الأكسدة، وهو السالب في الخلية الجلفانية.'],['المهبط (الكاثود)','القطب الذي يحدث عنده الاختزال، وهو الموجب في الخلية الجلفانية.'],['القنطرة الملحية','ممر لانتقال الأيونات يكمل الدائرة ويحافظ على التعادل الكهربائي.'],['جهد الخلية القياسي','E°cell = E°(المهبط) − E°(المصعد)'],['قطب الهيدروجين القياسي','قطب مرجعي جهد اختزاله صفر فولت.'],['التفاعل التلقائي','يكون جهد الخلية فيه موجباً.']],
+ 'crs3:4-2':[['البطارية','خلية جلفانية أو أكثر في عبوة واحدة.'],['الخلية الجافة','بطارية خارصين-كربون، إلكتروليتها عجينة رطبة.'],['البطارية الأولية','لا يمكن إعادة شحنها.'],['البطارية الثانوية','قابلة لإعادة الشحن (مثل بطارية السيارة وبطارية الليثيوم أيون).'],['خلية الوقود','خلية جلفانية يُزوَّد فيها الوقود (مثل الهيدروجين) باستمرار.'],['التآكل','أكسدة الفلزات بفعل البيئة (مثل صدأ الحديد).'],['الجلفنة','طلاء الحديد بالخارصين لحمايته من التآكل.']],
+ 'crs3:4-3':[['التحليل الكهربائي','استخدام الطاقة الكهربائية لإحداث تفاعل غير تلقائي.'],['الخلية الإلكتروليتية','خلية يحدث فيها التحليل الكهربائي.'],['تحليل الماء كهربائياً','ينتج H₂ عند المهبط وO₂ عند المصعد بنسبة حجوم ٢ : ١.'],['الطلاء الكهربائي','ترسيب طبقة فلز على جسم موصول بالمهبط.'],['تنقية النحاس','النحاس غير النقي مصعد، والنقي مهبط في محلول كبريتات النحاس.'],['خلية داونز','تحليل مصهور NaCl لإنتاج الصوديوم والكلور.']]};
+const cardsOf=tid=>{const t=S.topics.find(x=>x.id===tid);if(!t)return[];const k=t.courseId+':'+t.code;const base=(CARDS[k]||[]).map(([f,b])=>({f,b,src:'eks'}));
+  const own=((S.profile.cards||{})[tid]||[]).map((c,i)=>({...c,src:'own',i}));const bank=S.questions.filter(q=>q.topicId===tid&&q.type!=='short').slice(0,12).map(q=>({f:q.text,b:q.type==='tf'?(q.ans?'صواب':'خطأ'):(AR_L[q.ans]+') '+q.ch[q.ans]),src:'bank'}));return [...base,...own,...bank]};
+function cardsUI(host,tid){tid=tid||SS.getItem('eksir-cdt')||S.topics.find(t=>CARDS[t.courseId+':'+t.code])?.id||'';SS.setItem('eksir-cdt',tid);
+  let deck=cardsOf(tid),i=0,flip=false,known=0,again=0;const incBank=SS.getItem('eksir-cdb')!=='0';if(!incBank)deck=deck.filter(c=>c.src!=='bank');
+  const draw=()=>{const c=deck[i];host.innerHTML=`<div class="toolbar"><select class="input" id="tp" style="width:auto;max-width:320px">${topicOptsHTML(tid,'','— اختر الدرس —')}</select><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ib" ${incBank?'checked':''}> أسئلة البنك</label><span class="grow"></span><button class="btn btn-ghost btn-sm" id="sh">🔀 خلط</button><button class="btn btn-ghost btn-sm" id="ad">${svgI.plus} بطاقة</button><button class="btn btn-ghost btn-sm" id="pr">🖨️ طباعة</button></div>
+    ${c?`<div class="fc-wrap"><div class="fc ${flip?'flip':''}" id="fc"><div class="fc-f"><div class="muted" style="font-size:13px">${c.src==='bank'?'سؤال من البنك':c.src==='own'?'بطاقتك':'مصطلح'}</div><div class="fc-t">${esc(c.f)}</div><div class="muted" style="font-size:12px">المس البطاقة للقلب</div></div><div class="fc-b"><div class="fc-t" style="font-size:24px">${esc(c.b)}</div>${c.src==='own'?`<button class="btn btn-ghost btn-sm" id="dl" style="margin-top:10px">${svgI.trash} حذف بطاقتي</button>`:''}</div></div>
+      <div class="fc-nav"><button class="btn btn-ghost" id="pv">→ السابقة</button><span class="pill info">${fmtNum(i+1)} / ${fmtNum(deck.length)}</span><button class="btn btn-ghost" id="nx">التالية ←</button></div>
+      <div class="fc-nav"><button class="btn btn-ghost" id="no">🔁 أراجعها مرة ثانية (${fmtNum(again)})</button><button class="btn btn-primary" id="ok">✔ عرفتها (${fmtNum(known)})</button></div></div>`:`<div class="glass card">${emptyState('book','لا توجد بطاقات لهذا الدرس','أضف بطاقاتك أو فعّل «أسئلة البنك»',`<button class="btn btn-primary" id="ad2">${svgI.plus} بطاقة</button>`)}</div>`}`;
+    $('#tp',host).onchange=e=>cardsUI(host,e.target.value);$('#ib',host).onchange=e=>{SS.setItem('eksir-cdb',e.target.checked?'1':'0');cardsUI(host,tid)};
+    const add=()=>{if(!tid)return toast('اختر الدرس أولاً','bad');modal(`<h2>بطاقة جديدة</h2><form id="f"><div class="field"><label>الوجه (المصطلح أو السؤال)</label><input class="input" name="f" required></div><div class="field"><label>القلب (التعريف أو الإجابة)</label><textarea class="input" name="b" required></textarea></div><div class="actions"><button class="btn btn-primary">حفظ</button><button type="button" class="btn btn-ghost" data-close>إلغاء</button></div></form>`,(o,close)=>{$('#f',o).onsubmit=async e=>{e.preventDefault();const d=formData(e.target);const all={...(S.profile.cards||{})};all[tid]=[...(all[tid]||[]),{f:d.f.trim(),b:d.b.trim()}];S.profile={...S.profile,cards:all};await setMeta('profile',S.profile);close();toast('أُضيفت البطاقة');cardsUI(host,tid)}})};
+    $('#ad',host).onclick=add;if($('#ad2',host))$('#ad2',host).onclick=add;
+    $('#sh',host).onclick=()=>{deck=shuffle(deck);i=0;flip=false;draw()};
+    $('#pr',host).onclick=()=>{const t=S.topics.find(x=>x.id===tid);printHTML('بطاقات مراجعة',`<h1>بطاقات مراجعة: ${esc(t?.title||'')}</h1><table>${deck.map(c=>`<tr><td style="width:40%;font-weight:700;height:60px">${esc(c.f)}</td><td>${esc(c.b)}</td></tr>`).join('')}</table>`)};
+    if(!c)return;$('#fc',host).onclick=e=>{if(e.target.closest('#dl'))return;flip=!flip;$('#fc',host).classList.toggle('flip',flip)};
+    $('#nx',host).onclick=()=>{i=(i+1)%deck.length;flip=false;draw()};$('#pv',host).onclick=()=>{i=(i-1+deck.length)%deck.length;flip=false;draw()};
+    $('#ok',host).onclick=()=>{known++;i=(i+1)%deck.length;flip=false;draw()};$('#no',host).onclick=()=>{again++;deck.push(deck[i]);i=(i+1)%deck.length;flip=false;draw()};
+    if($('#dl',host))$('#dl',host).onclick=async()=>{if(!await confirmBox('حذف بطاقة','حذف هذه البطاقة؟'))return;const all={...(S.profile.cards||{})};all[tid]=(all[tid]||[]).filter((_,k)=>k!==c.i);S.profile={...S.profile,cards:all};await setMeta('profile',S.profile);cardsUI(host,tid)}};
+  draw()}
+PAGES.cards={title:'بطاقات المراجعة',render(v,tid){cardsUI(v,tid)}};
 
 /* ================= بدء فصل دراسي أو عام دراسي جديد ================= */
 function newTermModal(){
