@@ -63,15 +63,6 @@
 .ct-bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:8px}.ct-bar i{display:block;height:100%;width:100%;background:var(--brand);transition:width .2s linear}
 .ct-pod{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:16px 0}.ct-pl{text-align:center;padding:14px;border-radius:16px;background:var(--glass-strong);border-top:5px solid var(--tc)}
 
-.seat-board{margin:0 auto 14px;width:50%;text-align:center;padding:8px;border-radius:12px;background:var(--glass-strong);border:2px solid var(--line);font-weight:800}
-.seat-grid{display:grid;gap:8px}
-.seat{min-height:78px;border-radius:14px;background:var(--glass-strong);border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;cursor:pointer;position:relative;text-align:center;transition:transform .1s}
-.seat:active{transform:scale(.96)}.seat.empty{border-style:dashed;color:var(--text3);font-size:22px}
-.seat .avatar{width:32px;height:32px;font-size:12px}.seat-n{font-size:12px;font-weight:600;line-height:1.3}
-.seat-st{position:absolute;top:4px;inset-inline-start:4px;font-size:10px;padding:1px 6px;border-radius:8px;background:var(--glass);font-weight:700}
-.seat.st-present{border-color:var(--good);background:var(--good-soft)}.seat.st-absent{border-color:var(--bad);background:var(--bad-soft);opacity:.75}.seat.st-late{border-color:var(--warn);background:var(--warn-soft)}.seat.st-excused{border-color:var(--brand2)}
-.seat-hl{box-shadow:0 0 0 4px var(--brand),0 0 24px var(--brand);transform:scale(1.06)}
-.seat-free{display:flex;gap:6px;flex-wrap:wrap}
 .li.task.done{opacity:.5}.li.task.done a{text-decoration:line-through}
 .ion-list{display:flex;flex-wrap:wrap;gap:6px}.ion{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:78px;padding:8px;border-radius:12px;border:2px solid var(--line);background:var(--glass-strong);cursor:pointer;color:var(--text);font:inherit}
 .ion b{font-size:18px}.ion span{font-size:11px;color:var(--text2)}.ion.on{border-color:var(--brand);background:var(--brand-soft)}
@@ -575,7 +566,6 @@ const NAV=[
   {r:'calendar',t:'التقويم والمواعيد',i:'calendar'},
   {sec:'الحصة اليومية',g:'day'},
   {r:'attendance',t:'الحضور والمشاركة',i:'attendance'},
-  {r:'seats',t:'خريطة المقاعد',i:'classes'},
   {r:'classroom',t:'أدوات الحصة',i:'bolt'},
   {r:'track',t:'المتابعة والأوسمة',i:'participation'},
   {r:'contest',t:'مسابقة الفرق',i:'participation'},
@@ -609,7 +599,7 @@ const NAV=[
 ];
 const NAV_ALIAS={student:'students',class:'classes',assessment:'grades',course:'library',topic:'library',quiz:'bank',prep:'preps',experiment:'experiments'};
 function navGet(k,d){try{return JSON.parse(LS.getItem(k))||d}catch(e){return d}}
-function navFavs(){return navGet('eksir-navfav',['attendance','seats','classroom'])}
+function navFavs(){return navGet('eksir-navfav',['attendance','classroom','lab'])}
 function navHTML(){
   const favs=navFavs().map(r=>NAV.find(n=>n.r===r)).filter(Boolean),open=navGet('eksir-navopen',[]);
   const item=(n,isF)=>`<a href="#/${n.r}" data-r="${n.r}">${ico(n.i)}<span>${n.t}</span><button class="nfav${isF?' on':''}" data-f="${n.r}" title="${isF?'إزالة من المفضلة':'إضافة للمفضلة'}">${isF?'★':'☆'}</button></a>`;
@@ -3438,51 +3428,6 @@ function printStudentReport(s,d,note){const I=pfInfo();const grade=p=>p>=90?'م�
    ${d.plan?`<h2>الخطة العلاجية</h2><p>الطالب ضمن خطة علاجية نشطة لرفع مستواه، ونأمل تعاونكم في المتابعة المنزلية.</p>`:''}
    <h2>ملاحظة المعلم</h2><p style="min-height:50px;border:1px dashed #cbd5e1;border-radius:8px;padding:8px">${esc(note||'')}</p>
    <table style="margin-top:24px"><tr><th>معلم المادة</th><td>${esc(I.teacher||'')}</td><th>التوقيع</th><td style="width:25%"></td></tr><tr><th>ولي الأمر</th><td></td><th>التوقيع</th><td></td></tr></table>`)}
-
-/* ================= خريطة مقاعد الفصل ================= */
-const seatCfg=cid=>{const s=(S.profile.seats||{})[cid]||{};return{rows:s.rows||5,cols:s.cols||6,map:s.map||{}}};
-async function seatSave(cid,c){S.profile={...S.profile,seats:{...(S.profile.seats||{}),[cid]:c}};await setMeta('profile',S.profile)}
-const ATT_CYCLE=['present','absent','late','excused'];
-PAGES.seats={title:'خريطة مقاعد الفصل',render(v,cls,mode){
-  if(!S.classes.length){v.innerHTML=`<div class="glass card">${emptyState('classes','أضف فصلاً أولاً','','<a class="btn btn-primary" href="#/classes">الفصول</a>')}</div>`;return}
-  let cid=cls&&S.classes.some(c=>c.id===cls)?cls:(SS.getItem('eksir-cc')||S.classes[0].id);if(!S.classes.some(c=>c.id===cid))cid=S.classes[0].id;
-  mode=mode||SS.getItem('eksir-seatm')||'att';const c=seatCfg(cid);const st=Stats.studentsOf(cid);const d=today();
-  Object.keys(c.map).forEach(k=>{if(!st.some(s=>s.id===c.map[k]))delete c.map[k]});
-  const placed=new Set(Object.values(c.map));const free=st.filter(s=>!placed.has(s.id));
-  const rec=sid=>S.attendance.find(a=>a.id===d+'_'+sid);
-  const marksToday=sid=>S.marks.filter(m=>m.studentId===sid&&m.date===d).reduce((a,m)=>a+(m.v||0),0);
-  let pick=null;
-  v.innerHTML=`<div class="toolbar"><select class="input" id="c" style="width:auto">${classOptions(cid)}</select>
-    <div class="seg ctabs">${[['att','✅ الحضور'],['part','🙋 المشاركة'],['edit','✏️ ترتيب المقاعد']].map(([k,t])=>`<button data-md="${k}" class="${k===mode?'on':''}">${t}</button>`).join('')}</div><span class="grow"></span>
-    <button class="btn btn-ghost" id="rnd">🎲 قرعة</button><button class="btn btn-ghost" id="prt">🖨️ طباعة</button></div>
-   <div class="glass card"><div class="muted" style="font-size:13px;margin-bottom:8px">${mode==='att'?`المس المقعد لتغيير الحالة: حاضر ← غائب ← متأخر ← مستأذن. يُحفظ في حضور اليوم (${fmtDate(d)}). <button class="btn btn-ghost btn-sm" id="allp">✔ الكل حاضر</button>`:mode==='part'?'المس المقعد لإضافة نقطة «مشاركة» للطالب، والرقم يبين نقاطه اليوم.':'اختر طالباً من القائمة ثم المس المقعد لوضعه، والمس مقعداً مشغولاً لإفراغه أو لتبديله مع الطالب المختار.'}</div>
-    <div class="seat-board">📋 السبورة</div>
-    <div class="seat-grid" style="grid-template-columns:repeat(${c.cols},minmax(0,1fr))">${Array.from({length:c.rows*c.cols},(_,i)=>{const r=Math.floor(i/c.cols),k=r+'-'+(i%c.cols);const s=st.find(x=>x.id===c.map[k]);
-      if(!s)return `<div class="seat empty" data-k="${k}">${mode==='edit'?'＋':''}</div>`;const a=rec(s.id);const stt=a?.status||'';const mt=marksToday(s.id);
-      return `<div class="seat ${mode!=='edit'&&stt?'st-'+stt:''}" data-k="${k}" data-s="${s.id}"><div class="avatar" style="background:${avColor(s.name)}">${esc(initials(s.name))}</div><div class="seat-n">${esc(s.name.split(' ').slice(0,2).join(' '))}</div>${mode==='att'&&stt?`<span class="seat-st">${ATT[stt]}</span>`:''}${mode==='part'&&mt?`<span class="seat-st">${mt>0?'+':''}${fmtNum(mt)}</span>`:''}</div>`}).join('')}</div>
-    ${mode==='edit'?`<div class="toolbar" style="margin-top:12px"><label>الصفوف <input class="input" type="number" id="rw" min="1" max="12" value="${c.rows}" style="width:70px"></label><label>الأعمدة <input class="input" type="number" id="cl" min="1" max="12" value="${c.cols}" style="width:70px"></label><button class="btn btn-ghost btn-sm" id="aa">ترتيب أبجدي تلقائي</button><button class="btn btn-ghost btn-sm" id="ar">ترتيب عشوائي</button><button class="btn btn-ghost btn-sm" id="clr">إفراغ الكل</button></div>
-     <h3 style="margin-top:12px">طلاب بلا مقعد (${fmtNum(free.length)})</h3><div class="seat-free">${free.map(s=>`<button class="btn btn-ghost btn-sm" data-f="${s.id}">${esc(s.name)}</button>`).join('')||'<span class="muted">كل الطلاب في مقاعدهم ✔</span>'}</div>`:''}
-    ${mode!=='edit'&&free.length?`<div class="muted" style="font-size:12px;margin-top:8px">${fmtNum(free.length)} طالب بلا مقعد. رتّبهم من «ترتيب المقاعد».</div>`:''}</div>`;
-  $('#c',v).onchange=e=>{SS.setItem('eksir-cc',e.target.value);nav('#/seats/'+e.target.value)};
-  $$('[data-md]',v).forEach(b=>b.onclick=()=>{SS.setItem('eksir-seatm',b.dataset.md);nav('#/seats/'+cid+'/'+b.dataset.md)});
-  const setAtt=async(s,status)=>{const r=rec(s.id);await save('attendance',{...(r||{id:d+'_'+s.id,date:d,studentId:s.id,classId:s.classId,part:0}),status})};
-  $$('.seat[data-s]',v).forEach(el=>el.onclick=async()=>{const s=st.find(x=>x.id===el.dataset.s);
-    if(mode==='att'){const cur=rec(s.id)?.status;const nx=cur?ATT_CYCLE[(ATT_CYCLE.indexOf(cur)+1)%ATT_CYCLE.length]:'present';await setAtt(s,nx);route()}
-    else if(mode==='part'){await addMark(s.id,'part');floatPts(el,'+1');setTimeout(route,450)}
-    else{const k=el.dataset.k;if(pick){const o=Object.keys(c.map).find(x=>c.map[x]===pick);if(o)c.map[o]=c.map[k];else delete c.map[k];c.map[k]=pick;}else delete c.map[k];await seatSave(cid,c);route()}});
-  if(mode==='edit'){$$('[data-f]',v).forEach(b=>b.onclick=()=>{pick=pick===b.dataset.f?null:b.dataset.f;$$('[data-f]',v).forEach(x=>x.classList.toggle('btn-primary',x.dataset.f===pick))});
-    $$('.seat.empty',v).forEach(el=>el.onclick=async()=>{if(!pick)return toast('اختر طالباً من القائمة أولاً','bad');c.map[el.dataset.k]=pick;await seatSave(cid,c);route()});
-    const resize=async()=>{c.rows=Math.max(1,Math.min(12,+$('#rw',v).value||5));c.cols=Math.max(1,Math.min(12,+$('#cl',v).value||6));Object.keys(c.map).forEach(k=>{const [r,cc]=k.split('-').map(Number);if(r>=c.rows||cc>=c.cols)delete c.map[k]});await seatSave(cid,c);route()};
-    $('#rw',v).onchange=resize;$('#cl',v).onchange=resize;
-    const fill=async list=>{c.map={};list.slice(0,c.rows*c.cols).forEach((s,i)=>c.map[Math.floor(i/c.cols)+'-'+(i%c.cols)]=s.id);await seatSave(cid,c);route()};
-    $('#aa',v).onclick=()=>fill(st.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')));$('#ar',v).onclick=()=>fill(shuffle(st));
-    $('#clr',v).onclick=async()=>{if(!await confirmBox('إفراغ المقاعد','إزالة كل الطلاب من المقاعد؟ (لا يحذف أي بيانات)','إفراغ'))return;c.map={};await seatSave(cid,c);route()}}
-  if($('#allp',v))$('#allp',v).onclick=async()=>{const list=st.filter(s=>!rec(s.id));await saveMany('attendance',list.map(s=>({id:d+'_'+s.id,date:d,studentId:s.id,classId:s.classId,part:0,status:'present'})));toast(`سُجّل ${fmtNum(list.length)} حاضر`);route()};
-  $('#rnd',v).onclick=()=>{const seats=$$('.seat[data-s]',v).filter(el=>{const a=rec(el.dataset.s);return !a||a.status!=='absent'});if(!seats.length)return toast('لا يوجد طلاب حاضرون في المقاعد','bad');
-    let n=0;const tot=14+Math.floor(Math.random()*seats.length);const tick=()=>{seats.forEach(x=>x.classList.remove('seat-hl'));const el=seats[n%seats.length];el.classList.add('seat-hl');n++;if(n<=tot)setTimeout(tick,60+n*12);else{beep(990,.15,2);toast('🎲 '+st.find(s=>s.id===el.dataset.s).name)}};tick()};
-  $('#prt',v).onclick=()=>{const cell=k=>{const s=st.find(x=>x.id===c.map[k]);return `<td style="height:58px;width:${100/c.cols}%;text-align:center;font-size:12px">${s?esc(s.name):''}</td>`};
-    printHTML('خريطة المقاعد',`<h1>خريطة مقاعد ${esc(Stats.className(cid))}</h1><div style="text-align:center;border:2px solid #333;padding:6px;margin:10px 20%;font-weight:700">السبورة</div><table>${Array.from({length:c.rows},(_,r)=>`<tr>${Array.from({length:c.cols},(_,j)=>cell(r+'-'+j)).join('')}</tr>`).join('')}</table>`,{landscape:c.cols>6})};
-}};
 
 /* ================= مهام اليوم ================= */
 function todayTasks(){const d=today(),out=[];const dAgo=n=>{const x=parseD(d);x.setDate(x.getDate()-n);return ymd(x)};
