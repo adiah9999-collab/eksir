@@ -417,7 +417,7 @@ svg.barcode{max-width:100%;height:auto}
 @media (max-width:480px){.sc2-av .avatar{width:56px;height:56px;font-size:18px}}
 .wk-heads{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.wk-h{border:1px solid var(--glass-border);background:var(--glass-strong);border-radius:12px;padding:5px 10px;cursor:pointer;font:inherit;font-size:13px;color:var(--text)}.wk-h small{color:var(--text3)}.wk-h:hover{border-color:var(--brand2)}
 .wk{flex:0 0 118px;min-height:96px;justify-content:center;background:var(--line);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:4px;align-items:center}
-.wk-t{font-size:12.5px;font-weight:700;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wk-v{display:flex;align-items:center;gap:4px}.wk-v small{color:var(--text2);font-size:13px}
+.wk-t{font-size:13px;font-weight:700;text-align:center;max-width:100%;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}.wk-v{display:flex;align-items:center;gap:4px}.wk-v small{color:var(--text2);font-size:13px}
 .wk-in{width:56px;border:1px solid var(--glass-border);border-radius:10px;background:var(--glass-strong);text-align:center;padding:5px 2px;font-size:17px;font-weight:700;color:var(--brand2)}.wk-in.err{border-color:var(--bad)}
 .tl-sec{margin-bottom:14px}.tl-grid,.sp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .tl,.sp{position:relative;display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;border:1px solid var(--line);background:var(--glass-strong);text-decoration:none;color:inherit;transition:transform .12s,border-color .2s}
@@ -3951,9 +3951,14 @@ function cAtt(host,c){let date=SS.getItem('eksir-cdate')||today();
 }
 function wkScore(a,sid){const sc=S.scores.find(x=>x.id===a.id+'_'+sid);return sc&&sc.score!==''&&sc.score!=null?Number(sc.score):null}
 async function wkSave(a,sid,val){const rid=a.id+'_'+sid;if(val===''||val==null)await remove('scores',[rid]);else await save('scores',{id:rid,assessmentId:a.id,studentId:sid,score:Number(val)})}
-const wkLinkVal=(a,sid)=>{const ks=String(a.link).split(',');const n=S.marks.filter(m=>m.studentId===sid&&ks.includes(m.k)&&(!a.lfrom||m.date>=a.lfrom)).length;return Math.min(Number(a.max),Math.round(n*Number(a.lper||1)*100)/100)};
+const WK_DEF=[['اختبارات قصيرة',20,'quiz','quiz',1],['الواجبات',10,'homework','hw',1],['بحوث ومشروعات',5,'project','',1],['تطبيقات أنشطة صفية',10,'lab','',1],['حفظ الجدول الدوري',5,'oral','memo',1],['مشاركة',15,'oral','part',1]];
+async function wkEnsure(c){if(S.assessments.some(a=>a.classId===c.id&&a.wk))return;const lf=(S.profile.period&&S.profile.period.p1)||'';
+  await saveMany('assessments',WK_DEF.map(([title,max,type,link,lper],i)=>({id:uid(),classId:c.id,title,max,type,date:today(),wk:true,order:i+1,link,lper,lfrom:link&&link!=='quiz'?lf:''})))}
+const wkQuizSrc=c=>S.assessments.filter(a=>a.classId===c&&!a.wk&&!a.periodOut&&!a.periodCol&&(a.type==='quiz'||a.type==='exam'));
+const wkLinkVal=(a,sid)=>{if(a.link==='quiz'){const ps=wkQuizSrc(a.classId).map(q=>S.scores.find(x=>x.id===q.id+'_'+sid)).filter(x=>x&&Stats.scorePct(x)!=null).map(x=>Stats.scorePct(x));return ps.length?Math.round(ps.reduce((x,y)=>x+y,0)/ps.length*Number(a.max))/100:null}
+  const ks=String(a.link).split(',');const n=S.marks.filter(m=>m.studentId===sid&&ks.includes(m.k)&&(!a.lfrom||m.date>=a.lfrom)).length;return Math.min(Number(a.max),Math.round(n*Number(a.lper||1)*100)/100)};
 async function wkSyncLinks(c){const L=S.assessments.filter(a=>a.classId===c.id&&a.link);if(!L.length)return;const out=[];
-  Stats.studentsOf(c.id).forEach(s=>L.forEach(a=>{const v=wkLinkVal(a,s.id);if(wkScore(a,s.id)!==v)out.push({id:a.id+'_'+s.id,assessmentId:a.id,studentId:s.id,score:v})}));if(out.length)await saveMany('scores',out)}
+  Stats.studentsOf(c.id).forEach(s=>L.forEach(a=>{const v=wkLinkVal(a,s.id);if(v!=null&&wkScore(a,s.id)!==v)out.push({id:a.id+'_'+s.id,assessmentId:a.id,studentId:s.id,score:v})}));if(out.length)await saveMany('scores',out)}
 function wkItemForm(c,a={}){const isNew=!a.id;const pos=MK.filter(m=>m.v>0&&!m.weekly);const sel=String(a.link||'').split(',');
   modal(`<h2>${isNew?'＋ عنصر جديد في أعمال السنة':'تعديل العنصر'}</h2>
    <div class="field"><label>اسم العنصر</label><input class="input" id="t" value="${esc(a.title||'')}" placeholder="مثال: تطبيقات أنشطة صفية، حفظ الجدول الدوري، مشاركة"></div>
@@ -3961,30 +3966,30 @@ function wkItemForm(c,a={}){const isNew=!a.id;const pos=MK.filter(m=>m.v>0&&!m.w
    <div class="field" style="flex:1"><label>النوع</label><select class="input" id="ty">${Object.entries(ASM).map(([k,t])=>`<option value="${k}" ${k===(a.type||'homework')?'selected':''}>${t}</option>`).join('')}</select></div></div>
    <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="lk" ${a.link?'checked':''}> 🔗 ربط بنقاط المتابعة (تنحسب الدرجة تلقائياً)</label>
    <div id="lkb" style="display:${a.link?'':'none'};background:var(--brand-soft);border-radius:14px;padding:10px">
-    <div class="muted" style="font-size:13px;margin-bottom:6px">الأيقونات التي تُحسب:</div><div style="display:flex;flex-wrap:wrap;gap:6px">${pos.map(m=>`<label class="pill" style="cursor:pointer"><input type="checkbox" class="lkk" value="${m.k}" ${sel.includes(m.k)?'checked':''}> ${m.e} ${m.t}</label>`).join('')}</div>
+    <label class="pill" style="cursor:pointer;margin-bottom:8px;display:inline-flex"><input type="checkbox" class="lkk" value="quiz" ${sel.includes('quiz')?'checked':''}> 📝 متوسط الاختبارات القصيرة (من بنك الأسئلة والتصحيح)</label><div class="muted" style="font-size:13px;margin-bottom:6px">أو أيقونات المتابعة التي تُحسب:</div><div style="display:flex;flex-wrap:wrap;gap:6px">${pos.map(m=>`<label class="pill" style="cursor:pointer"><input type="checkbox" class="lkk" value="${m.k}" ${sel.includes(m.k)?'checked':''}> ${m.e} ${m.t}</label>`).join('')}</div>
     <div style="display:flex;gap:10px;margin-top:8px"><div class="field" style="flex:1"><label>كل نقطة = كم درجة؟</label><input class="input" id="lp" type="number" min="0.25" step="0.25" value="${a.lper||1}"></div>
     <div class="field" style="flex:1"><label>تُحسب النقاط من تاريخ</label><input class="input" id="lf" type="date" value="${a.lfrom||(S.profile.period&&S.profile.period.p1)||''}"></div></div>
     <div class="muted" style="font-size:12px">لا تتجاوز الدرجة العظمى. تتحدث تلقائياً كلما أضفت نقطة للطالب.</div></div>
    <div class="actions"><button class="btn btn-primary" id="ok">حفظ</button>${isNew?'':'<button class="btn btn-danger" id="del">حذف</button>'}<button class="btn btn-ghost" data-close>إلغاء</button></div>`,(o,close)=>{
     $('#lk',o).onchange=()=>{$('#lkb',o).style.display=$('#lk',o).checked?'':'none'};
     $('#ok',o).onclick=async()=>{const title=$('#t',o).value.trim();const max=Number($('#mx',o).value);if(!title||!(max>0))return toast('اكتب الاسم والدرجة العظمى','bad');
-      const ks=$$('.lkk:checked',o).map(x=>x.value);const link=$('#lk',o).checked&&ks.length?ks.join(','):'';if($('#lk',o).checked&&!ks.length)return toast('اختر أيقونة واحدة على الأقل للربط','bad');
-      const rec={...a,id:a.id||uid(),classId:c.id,title,max,type:$('#ty',o).value,date:a.date||today(),link,lper:Number($('#lp',o).value)||1,lfrom:$('#lf',o).value||''};
+      const ks=$$('.lkk:checked',o).map(x=>x.value);const link=$('#lk',o).checked&&ks.length?(ks.includes('quiz')?'quiz':ks.join(',')):'';if($('#lk',o).checked&&!ks.length)return toast('اختر أيقونة واحدة على الأقل للربط','bad');
+      const rec={...a,id:a.id||uid(),classId:c.id,wk:true,order:a.order??(S.assessments.filter(x=>x.classId===c.id&&x.wk).length+1),title,max,type:$('#ty',o).value,date:a.date||today(),link,lper:Number($('#lp',o).value)||1,lfrom:$('#lf',o).value||''};
       await save('assessments',rec);if(link)await wkSyncLinks(c);close();toast('تم الحفظ');route()};
     const d=$('#del',o);if(d)d.onclick=async()=>{if(!await confirmBox('حذف العنصر',`سيُحذف «${esc(a.title)}» مع درجاته.`))return;await remove('scores',S.scores.filter(x=>x.assessmentId===a.id).map(x=>x.id));await remove('assessments',a.id);close();route()}})}
 function cWork(host,c){
   host.innerHTML=cToolbar('cq',`<button class="btn btn-primary btn-sm" id="na">＋ عنصر</button><button class="btn btn-ghost btn-sm" id="ei">✎ العناصر</button><a class="btn btn-ghost btn-sm" href="#/period">📗 درجات الفترة لنور</a>`)+`<div id="wg"></div>`;
   $('#na',host).onclick=()=>wkItemForm(c);
   $('#ei',host).onclick=()=>{const L=asmL();if(!L.length)return wkItemForm(c);sheet('عناصر أعمال السنة','',[{items:L.map(a=>({k:a.id,e:a.link?'🔗':'📝',c:a.link?'#2563eb':'#0f9b8e',t:a.title,s:`من ${fmtNum(a.max)}${a.link?' · مربوط بنقاط المتابعة':''}`,f:()=>{if(a.quizId||a.periodCol)return nav('#/assessment/'+a.id);wkItemForm(c,a)}}))},{items:[{k:'new',e:'＋',c:'#22c55e',t:'إضافة عنصر جديد',f:()=>wkItemForm(c)}]}])};
-  const asmL=()=>S.assessments.filter(a=>a.classId===c.id&&!a.periodOut).sort((a,b)=>(a.order??0)-(b.order??0)||(a.date||'').localeCompare(b.date||''));
+  const asmL=()=>S.assessments.filter(a=>a.classId===c.id&&a.wk).sort((a,b)=>(a.order??0)-(b.order??0)||(a.date||'').localeCompare(b.date||''));
   const total=(s,asm)=>{let g=0,m=0,any=false;asm.forEach(a=>{const v=wkScore(a,s.id);if(v!=null){g+=v;any=true}m+=Number(a.max||0)});return{g,m,any}};
-  const draw=async()=>{await wkSyncLinks(c);const asm=asmL();const list=cList(c);const g=$('#wg',host);
+  const draw=async()=>{await wkEnsure(c);await wkSyncLinks(c);const asm=asmL();const list=cList(c);const g=$('#wg',host);
     if(!asm.length){g.innerHTML=`<div class="glass card">${emptyState('grades','لا توجد عناصر لأعمال السنة','أضف عناصرك مثل: اختبارات قصيرة /20، الواجبات /10، بحوث ومشروعات /5، مشاركة /15 (يمكن ربطها بنقاط المتابعة)','<button class="btn btn-primary" id="na2">＋ عنصر</button>')}</div>`;$('#na2',g).onclick=()=>wkItemForm(c);return}
     g.innerHTML=`<div class="sc-grid wk-grid">${list.map((s,i)=>{const t=total(s,asm);
       return `<div class="sc sc2" data-s="${s.id}"><div class="sc2-av"><span class="sc-num">${fmtNum(i+1)}</span><div class="avatar" style="background:${avColor(s.name)}">${esc(initials(s.name))}</div></div>
        <div class="sc2-main"><div class="sc2-top"><div class="sc-name">${esc(s.name)}</div><span class="sc-pts" title="${t.any?fmtPct(t.g/t.m*100):''}">${t.any?fmtNum(Math.round(t.g*100)/100):'٠'}</span><button class="sc-more" data-sm="${s.id}" title="خيارات الطالب">⋯</button></div>
        <div class="wk-row">${asm.map(a=>{const v=wkScore(a,s.id);
-        return `<label class="wk ${a.link?'lnk':''}"><span class="wk-t" title="${esc(a.title)}">${esc(a.title)}</span><span class="wk-v">${a.link?`<b class="wk-sum">${v==null?'٠':fmtNum(v)}</b>`:`<input class="wk-in" data-a="${a.id}" data-s="${s.id}" type="number" min="0" max="${a.max}" step="0.25" inputmode="decimal" value="${v??''}">`}<small>/ ${fmtNum(a.max)}</small></span>${a.link?'<span class="wk-link" title="مربوط بنقاط المتابعة">🔗</span>':''}</label>`}).join('')}</div></div></div>`}).join('')}</div>`;
+        return `<label class="wk ${a.link?'lnk':''}"><span class="wk-t" title="${esc(a.title)}">${esc(a.title)}</span><span class="wk-v">${a.link?`<b class="wk-sum">${v==null?(a.link==='quiz'?'—':'٠'):fmtNum(v)}</b>`:`<input class="wk-in" data-a="${a.id}" data-s="${s.id}" type="number" min="0" max="${a.max}" step="0.25" inputmode="decimal" value="${v??''}">`}<small>/ ${fmtNum(a.max)}</small></span>${a.link?'<span class="wk-link" title="مربوط بنقاط المتابعة">🔗</span>':''}</label>`}).join('')}</div></div></div>`}).join('')}</div>`;
     $$('.wk-in',g).forEach(inp=>{let tm;const commit=async()=>{const a=asm.find(x=>x.id===inp.dataset.a);const val=inp.value.trim();
         if(val!==''&&(Number(val)<0||Number(val)>a.max)){inp.classList.add('err');return toast(`الدرجة بين ٠ و ${fmtNum(a.max)}`,'bad')}inp.classList.remove('err');await wkSave(a,inp.dataset.s,val);
         const card=inp.closest('.sc');const t=total(S.students.find(x=>x.id===inp.dataset.s),asm);card.querySelector('.sc-pts').textContent=t.any?fmtNum(Math.round(t.g*100)/100):'٠'};
