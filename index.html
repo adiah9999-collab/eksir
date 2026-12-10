@@ -405,7 +405,7 @@ svg.barcode{max-width:100%;height:auto}
 .mk-c{position:relative;width:52px;height:52px;border-radius:50%;border:0;font-size:24px;cursor:pointer;background:color-mix(in srgb,var(--mc) 22%,var(--glass-strong));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--mc) 45%,transparent);transition:transform .1s}
 .mk-c:active{transform:scale(.88)}.mk-c i{position:absolute;top:-4px;inset-inline-end:-4px;background:var(--brand2);color:#fff;font-style:normal;font-size:11px;font-weight:800;border-radius:10px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 4px;border:2px solid var(--glass-strong)}
 .mk-c.solid{background:var(--mc);box-shadow:0 0 0 4px color-mix(in srgb,var(--mc) 18%,transparent);display:grid;place-items:center}.mk-c.solid i{background:#2563eb}
-.sc-icons .mk-c{width:58px;height:58px}
+.sc-icons .mk-c{width:58px;height:58px}.sc-icons{flex-wrap:wrap;row-gap:10px}.mk-c.empty{background:color-mix(in srgb,var(--text2) 12%,var(--glass-strong));box-shadow:none}.mk-c.empty:hover{background:color-mix(in srgb,var(--brand) 18%,var(--glass-strong))}
 .mk-c.more{background:var(--line);box-shadow:none;color:var(--text2);font-size:22px}
 .att-sum{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin-bottom:12px}.att-all{display:flex;align-items:center;gap:8px;border:0;border-radius:18px;background:var(--good);color:#fff;font-size:20px;font-weight:800;padding:8px 16px;cursor:pointer}.att-all span{font-size:15px}
 .att-k{background:var(--glass-strong);border:1px solid var(--glass-border);border-radius:16px;padding:6px 12px;font-size:12px;color:var(--text2);display:flex;flex-direction:column;align-items:center;border-bottom:3px solid var(--ac,var(--line))}.att-k b{font-size:18px;color:var(--text)}
@@ -3949,12 +3949,12 @@ function cFilter(host,c,draw){const q=$('.c-search input',host);q.oninput=()=>{S
 function cList(c){const q=(SS.getItem('eksir-cq')||'').trim();return cSort(Stats.studentsOf(c.id).filter(s=>!q||s.name.includes(q)),SS.getItem('eksir-csort')||'abc')}
 function stuHead(s,i,right=''){return `<div class="sc-head"><span class="sc-num">${fmtNum(i+1)}</span><div class="avatar sc-av" style="background:${avColor(s.name)}">${esc(initials(s.name))}</div><div class="sc-name">${esc(s.name)}</div>${right}<button class="sc-more" data-sm="${s.id}" title="خيارات الطالب">⋯</button></div>`}
 function cFollow(host,c){
-  host.innerHTML=cToolbar('cq',`<span class="muted" style="font-size:12px">＋ لاختيار نقطة · اضغط الرمز الظاهر لإضافة مرة أخرى</span>`)+`<div class="sc-grid" id="sg"></div>`;
+  host.innerHTML=cToolbar('cq',`<span class="muted" style="font-size:12px">اضغط دائرة فارغة لاختيار نقطة · اضغط الرمز الظاهر لإضافة مرة أخرى</span>`)+`<div class="sc-grid" id="sg"></div>`;
   const draw=()=>{const list=cList(c);const g=$('#sg',host);
     if(!list.length){g.innerHTML=emptyState('students','لا يوجد طلاب','',`<button class="btn btn-primary" id="bl">إضافة الطلاب</button>`);const b=$('#bl',g);if(b)b.onclick=()=>bulkStudents(c.id);return}
     g.innerHTML=list.map((s,i)=>{const all=Track.of(s.id);const cnt=Track.counts(all);const pts=Track.pts(all);
       return `<div class="sc" data-s="${s.id}">${stuHead(s,i,`<span class="sc-pts ${pts<0?'neg':''}">${fmtNum(pts)}</span>`)}
-       <div class="sc-icons">${MK.map(m=>m.k).filter(k=>cnt[k]).map(k=>{const m=MKK[k];return `<button class="mk-c solid" data-k="${k}" title="${m.t}" style="--mc:${(C_GLY[k]||[m.c])[0]}">${cGlyph(k)}${cnt[k]>1?`<i>${fmtNum(cnt[k])}</i>`:''}</button>`}).join('')}<button class="mk-c more" data-qm="1" title="إضافة نقطة">＋</button></div></div>`}).join('')};
+       <div class="sc-icons">${(E=>E.concat(Array(5-E.length%5).fill(null)))(MK.map(m=>m.k).filter(k=>cnt[k])).map(k=>{if(!k)return `<button class="mk-c empty" data-qm="1" title="إضافة نقطة"></button>`;const m=MKK[k];return `<button class="mk-c solid" data-k="${k}" title="${m.t}" style="--mc:${(C_GLY[k]||[m.c])[0]}">${cGlyph(k)}${cnt[k]>1?`<i>${fmtNum(cnt[k])}</i>`:''}</button>`}).join('')}</div></div>`}).join('')};
   draw();cFilter(host,c,draw);
   $('#sg',host).addEventListener('click',async e=>{const card=e.target.closest('.sc');if(!card)return;const s=S.students.find(x=>x.id===card.dataset.s);
     const b=e.target.closest('button');if(!b){return}
