@@ -363,6 +363,64 @@ svg.barcode{max-width:100%;height:auto}
 .ask-q{margin:10px auto;max-width:760px}
 .ls-opts{display:flex;flex-direction:column;gap:10px}.ls-o{border:2px solid var(--line);background:var(--glass-strong);border-radius:14px;padding:14px 16px;font-size:17px;text-align:start;cursor:pointer;transition:border-color .15s,transform .1s}
 .ls-o:hover{border-color:var(--brand)}.ls-o:active{transform:scale(.98)}
+
+/* ===== new shell ===== */
+.app2{display:block;min-height:100vh}.app2 .main{max-width:1280px;margin:0 auto;padding:14px 18px 110px}
+.app2 .topbar h1{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.brand-mini{display:grid;place-items:center}
+#backBtn{font-size:20px}
+.app2~.toasts,body:has(.app2) .toasts{bottom:96px}
+.tabbar{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);width:min(720px,calc(100% - 20px));display:flex;justify-content:space-around;padding:6px;z-index:60;border-radius:24px;padding-bottom:calc(6px + env(safe-area-inset-bottom)/2)}
+.tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:18px;text-decoration:none;color:var(--text3);font-size:12.5px;font-weight:600;transition:background .2s,color .2s}
+.tabbar a .ico{width:28px;height:28px;filter:grayscale(1) opacity(.65);transition:filter .2s}.tabbar a.on{color:var(--brand);background:var(--brand-soft)}.tabbar a.on .ico{filter:none}
+.tabbar.cls a.on{background:color-mix(in srgb,var(--brand2) 14%,transparent);color:var(--brand2)}
+.home-head{display:flex;align-items:center;gap:12px;margin:2px 4px 14px}.hh-t{font-size:22px;font-weight:800}
+.cls-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:6px}
+.cls-card{position:relative;display:flex;align-items:center;gap:12px;min-height:150px;padding:16px;border-radius:24px;background:var(--glass-strong);border:1px solid var(--glass-border);box-shadow:var(--shadow);cursor:pointer;text-align:start;font:inherit;color:inherit;overflow:hidden;transition:transform .15s}
+.cls-card:hover{transform:translateY(-2px)}.cls-card:active{transform:scale(.98)}
+.cls-door{flex:none;width:86px;height:110px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(160deg,color-mix(in srgb,var(--cc) 30%,transparent),color-mix(in srgb,var(--cc) 10%,transparent))}
+.cls-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.cls-name{font-size:22px;font-weight:800;color:var(--brand2)}
+.cls-lv{display:flex;align-items:center;gap:8px;font-size:13px}.cls-n{font-size:14px;color:var(--text2)}.bad-t{color:var(--bad);font-weight:700}.good-t{color:var(--good);font-weight:700}
+.cls-more{position:absolute;top:10px;inset-inline-end:10px;width:38px;height:38px;border-radius:50%;border:0;background:var(--line);font-size:20px;font-weight:800;cursor:pointer;color:var(--text2)}
+.cls-add{justify-content:center;flex-direction:column;border-style:dashed}.cls-add span{font-size:54px;color:var(--brand2);line-height:1}
+.mring{position:relative;display:inline-grid;place-items:center}.mring b{position:absolute;font-size:11.5px}
+.sheet-ov{align-items:end}.modal.sheet{width:min(620px,100%);border-radius:26px 26px 18px 18px;padding:14px 16px 20px;max-height:88vh}
+.sh-head{display:flex;align-items:center;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:6px;position:sticky;top:-14px;background:var(--glass-strong);z-index:2;padding-top:4px}
+.sh-title{flex:1;font-size:18px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sh-av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:16px;flex:none}
+.sh-sec{font-weight:800;font-size:16px;margin:14px 6px 6px}.sh-list{background:var(--glass);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.sh-item{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:start;font:inherit;color:inherit}
+.sh-item:last-child{border-bottom:0}.sh-item:hover{background:var(--brand-soft)}.sh-item.danger .sh-tx{color:var(--bad)}
+.sh-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:19px;flex:none;color:#fff}.sh-tx{flex:1;font-weight:600;font-size:15.5px;display:flex;flex-direction:column}.sh-tx small{font-weight:400;color:var(--text3);font-size:12px}.sh-ch{color:var(--text3);font-size:22px}
+.c-head{display:flex;align-items:center;gap:8px;margin:0 2px 12px;flex-wrap:wrap}.c-name{font-size:24px;font-weight:800}
+.cbtn{width:46px;height:46px;border-radius:50%;border:1px solid var(--glass-border);background:var(--glass-strong);box-shadow:var(--shadow);font-size:19px;cursor:pointer;display:grid;place-items:center}
+.cbtn:active{transform:scale(.92)}
+.c-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.c-search{flex:1;min-width:180px;display:flex;align-items:center;gap:8px;background:var(--glass-strong);border:1px solid var(--glass-border);border-radius:16px;padding:0 12px}
+.c-search input{flex:1;border:0;background:none;padding:11px 0;outline:none}.c-search svg{width:18px;height:18px;opacity:.6}
+.sc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.sc{background:var(--glass-strong);border:1px solid var(--glass-border);border-radius:22px;padding:12px 14px;box-shadow:var(--shadow)}
+.sc-head{display:flex;align-items:center;gap:10px}.sc-num{min-width:28px;height:28px;border-radius:9px;background:color-mix(in srgb,var(--brand2) 12%,transparent);color:var(--brand2);display:grid;place-items:center;font-size:13px;font-weight:700}
+.sc-av{width:44px;height:44px;font-size:15px;border-radius:50%;flex:none}.sc-name{flex:1;min-width:0;font-weight:700;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-pts{background:var(--brand2);color:#fff;border-radius:12px;padding:3px 12px;font-weight:800;font-size:15px;min-width:42px;text-align:center}.sc-pts.neg{background:var(--bad)}
+.sc-more{border:0;background:none;font-size:22px;font-weight:800;cursor:pointer;color:var(--text2);padding:0 4px}
+.sc-icons{display:flex;gap:8px;justify-content:space-between;margin-top:10px}
+.mk-c{position:relative;width:52px;height:52px;border-radius:50%;border:0;font-size:24px;cursor:pointer;background:color-mix(in srgb,var(--mc) 22%,var(--glass-strong));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--mc) 45%,transparent);transition:transform .1s}
+.mk-c:active{transform:scale(.88)}.mk-c i{position:absolute;top:-4px;inset-inline-end:-4px;background:var(--brand2);color:#fff;font-style:normal;font-size:11px;font-weight:800;border-radius:10px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 4px;border:2px solid var(--glass-strong)}
+.mk-c.more{background:var(--line);box-shadow:none;color:var(--text2);font-size:22px}
+.att-sum{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin-bottom:12px}.att-all{display:flex;align-items:center;gap:8px;border:0;border-radius:18px;background:var(--good);color:#fff;font-size:20px;font-weight:800;padding:8px 16px;cursor:pointer}.att-all span{font-size:15px}
+.att-k{background:var(--glass-strong);border:1px solid var(--glass-border);border-radius:16px;padding:6px 12px;font-size:12px;color:var(--text2);display:flex;flex-direction:column;align-items:center;border-bottom:3px solid var(--ac,var(--line))}.att-k b{font-size:18px;color:var(--text)}
+.att-pill{color:#fff;border-radius:12px;padding:3px 12px;font-weight:700;font-size:13px}
+.att-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.att-btns button{border:0;border-radius:16px;background:var(--line);padding:8px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700;font-size:13.5px;color:var(--text);transition:transform .1s}
+.att-btns button span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--ac);color:#fff;font-size:16px}.att-btns button.on{background:color-mix(in srgb,var(--ac) 75%,#fff);color:#fff}.att-btns button:active{transform:scale(.93)}
+:root[data-theme="dark"] .att-btns button.on{background:color-mix(in srgb,var(--ac) 65%,#000)}
+.wk-row{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px}.wk{flex:0 0 112px;background:var(--line);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:4px;align-items:center}
+.wk-t{font-size:12.5px;font-weight:700;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wk-v{display:flex;align-items:center;gap:4px}.wk-v small{color:var(--text2);font-size:13px}
+.wk-in{width:56px;border:1px solid var(--glass-border);border-radius:10px;background:var(--glass-strong);text-align:center;padding:5px 2px;font-size:17px;font-weight:700;color:var(--brand2)}.wk-in.err{border-color:var(--bad)}
+.tl-sec{margin-bottom:14px}.tl-grid,.sp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.tl,.sp{position:relative;display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;border:1px solid var(--line);background:var(--glass-strong);text-decoration:none;color:inherit;transition:transform .12s,border-color .2s}
+.tl:hover,.sp:hover{transform:translateY(-2px);border-color:var(--brand)}.tl b,.sp b{display:block;font-size:15.5px}.tl small,.sp small{color:var(--text3);font-size:12.5px}
+.tl-ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:28px;background:var(--brand-soft);flex:none}.sp-ic{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:var(--brand-soft);flex:none}
+.sp-tx{flex:1;min-width:0}.sp-fav{border:0;background:none;font-size:17px;color:var(--text3);cursor:pointer;opacity:.5}.sp-fav.on{color:#f59e0b;opacity:1}.sp-sec{margin-bottom:14px}
+@media (max-width:700px){.app2 .main{padding:10px 10px 104px}.app2 .search{display:none}.app2 #boardBtn,.app2 #platBtn{display:none}.sc-grid{grid-template-columns:1fr}.cls-grid{grid-template-columns:1fr 1fr;gap:10px}.cls-card{flex-direction:column;align-items:flex-start;min-height:0}.cls-door{display:none}.cls-name{font-size:19px}.c-name{font-size:20px;width:100%}.cbtn{width:42px;height:42px}}
+@media (max-width:420px){.cls-grid{grid-template-columns:1fr}.mk-c{width:46px;height:46px;font-size:21px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="إكسير"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icon-180.png"></head>
@@ -471,7 +529,7 @@ const DB={
 /* ================= وضع السحابة: عند فتح التطبيق كرابط في Claude تُحفظ البيانات في حساب المعلم وتتزامن بين الأجهزة ================= */
 const ART=false;const WEB=true;
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-let CUR=ART?'#/dashboard':(location.hash||'#/dashboard');
+let CUR=ART?'#/home':(location.hash||'#/home');
 function nav(h){CUR=h;if(!ART){if(location.hash!==h){location.hash=h;return}}route()}
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#/"]');if(!a)return;e.preventDefault();nav(a.getAttribute('href'))});
 const BUCKETS={attendance:64,scores:32,topics:8,files:8,students:8,marks:32,plans:4,evidence:8,contacts:8,questions:16,quizzes:8,preps:8};
@@ -663,15 +721,15 @@ function shell(){
 function route(){
   if(!unlocked)return;
   document.querySelectorAll('.overlay').forEach(o=>o.remove());
-  const [r,...args]=(CUR.replace(/^#\/?/,'')||'dashboard').split('/');
-  const page=PAGES[r]?r:'dashboard';
+  const [r,...args]=(CUR.replace(/^#\/?/,'')||'home').split('/');
+  const page=PAGES[r]?r:'home';
   window.__navPage=page;markNav();
   if(window.__view){window.__view.destroy();window.__view=null}
   const v=$('#view');v.className='view';void v.offsetWidth;v.innerHTML='';
   const p=PAGES[page];$('#pageTitle').textContent=typeof p.title==='function'?p.title(...args):p.title;
   p.render(v,...args.map(decodeURIComponent));wireCharts(v);window.scrollTo({top:0});
 }
-addEventListener('hashchange',()=>{if(ART)return;CUR=location.hash||'#/dashboard';route()});
+addEventListener('hashchange',()=>{if(ART)return;CUR=location.hash||'#/home';route()});
 
 /* ================= البحث الشامل ================= */
 function wireSearch(){
@@ -3751,6 +3809,204 @@ function lsTest(s){const ans=[];let i=0;
       $$('[data-k]',box).forEach(b=>b.onclick=()=>{ans[i]=b.dataset.k;i++;show()});if($('#bk',box))$('#bk',box).onclick=()=>{i--;show()};$('[data-close]',box).onclick=close};
     show()});
 }
+
+/* ================= الواجهة الجديدة: شريط سفلي + الفصول أولاً ================= */
+const TABS_MAIN=[['home','الفصول','classes'],['space','مساحة المعلم','dash'],['portfolio','ملف الإنجاز','note'],['settings','الإعدادات','settings']];
+const TABS_CLASS=[['follow','المتابعة','participation'],['att','حاضر','attendance'],['work','أعمال السنة','grades'],['tools','الأدوات','bolt']];
+const ROOT_PAGES=['home','space','portfolio','settings'];
+const HOME_PAGES=['home','c','class','classes','student'];
+function shell(){
+  const theme=document.documentElement.dataset.theme;
+  $('#root').innerHTML=`<div class="app app2">
+   <main class="main">
+     <header class="topbar glass">
+       <button class="iconbtn" id="backBtn" title="رجوع" style="display:none">→</button>
+       <div class="brand-mini">${ico('logo',34)}</div>
+       <h1 id="pageTitle"></h1>
+       <div class="search"><input id="q" placeholder="ابحث عن طالب، درس، ملف…" autocomplete="off">${svgI.search}<kbd>Ctrl K</kbd><div class="results glass" id="qres"></div></div>
+       <div class="savestate" id="savestate"><i></i><span>محفوظ</span></div>
+       <button class="iconbtn" id="boardBtn" title="وضع السبورة" style="font-size:19px">📽️</button>
+       <button class="iconbtn" id="platBtn" title="مدرستي ونور" style="font-size:19px">🌐</button>
+       <button class="iconbtn" id="themeBtn" title="الوضع الليلي / النهاري">${theme==='dark'?svgI.sun:svgI.moon}</button>
+       <button class="iconbtn" id="lockBtn" title="قفل">${svgI.lock}</button>
+     </header>
+     <section id="view"></section>
+   </main>
+   <nav class="tabbar glass" id="tabbar"></nav></div>`;
+  $('#platBtn').onclick=platMenu;$('#boardBtn').onclick=()=>openBoard();
+  $('#themeBtn').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;LS.setItem('eksir-theme',t);$('#themeBtn').innerHTML=t==='dark'?svgI.sun:svgI.moon};
+  $('#lockBtn').onclick=()=>lock();
+  $('#backBtn').onclick=()=>{const p=window.__navPage;if(p==='c')return nav('#/home');if(history.length>1)history.back();else nav('#/home')};
+  wireSearch();
+}
+function markNav(){const page=window.__navPage||'home';const args=(CUR.replace(/^#\/?/,'')||'home').split('/').slice(1);const tb=$('#tabbar');if(!tb)return;
+  const bb=$('#backBtn');if(bb)bb.style.display=ROOT_PAGES.includes(page)?'none':'';
+  if(page==='c'&&args[0]){const cid=args[0],cur=args[1]||'follow';
+    tb.innerHTML=TABS_CLASS.map(([k,t,i])=>`<a href="#/c/${cid}/${k}" class="${k===cur?'on':''}">${ico(i,30)}<span>${t}</span></a>`).join('');tb.classList.add('cls');return}
+  tb.classList.remove('cls');
+  const cur=HOME_PAGES.includes(page)?'home':page==='portfolio'?'portfolio':page==='settings'?'settings':'space';
+  tb.innerHTML=TABS_MAIN.map(([k,t,i])=>`<a href="#/${k}" class="${k===cur?'on':''}">${ico(i,30)}<span>${t}</span></a>`).join('')}
+
+/* ---------- الرئيسية: الفصول ---------- */
+function classLevel(cid){const v=Stats.classAvg(cid);return v}
+PAGES.home={title:'الفصول',render(v){
+  const p=S.profile,t=today();const hr=new Date().getHours();
+  const cls=S.classes.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+  v.innerHTML=`<div class="home-head"><div><div class="hh-t">${hr<12?'صباح الخير':'مساء الخير'}، ${esc(p.teacher||'أستاذ')}</div><div class="muted">${fmtDate(t)} · ${fmtHijri(t)}</div></div></div>
+   ${cls.length?nextLessonCard():''}
+   ${cls.length?todayTasksCard():''}
+   <div class="cls-grid">${cls.map(c=>{const n=Stats.studentsOf(c.id).length;const lv=classLevel(c.id);const att=S.attendance.filter(a=>a.classId===c.id&&a.date===t);
+     const ab=att.filter(a=>a.status==='absent').length;
+     return `<div class="cls-card" data-c="${c.id}" style="--cc:${c.color||'var(--brand)'}"><button class="cls-more" data-more="${c.id}" title="خيارات">⋯</button>
+       <div class="cls-door">${ico('classes',58)}</div>
+       <div class="cls-body"><div class="cls-name">${esc(c.name)}</div>
+        <div class="cls-lv">${miniRing(lv)}<span class="muted">مستوى الفصل</span></div>
+        <div class="cls-n">👥 ${fmtNum(n)} طالب${att.length?` · <span class="${ab?'bad-t':'good-t'}">${ab?`غائب ${fmtNum(ab)}`:'✔ حضور اليوم'}</span>`:''}</div></div></div>`}).join('')}
+     <button class="cls-card cls-add" id="addC"><span>＋</span><div class="muted">فصل جديد</div></button></div>`;
+  wireTasks(v);$('#addC',v).onclick=()=>classForm();
+  $$('.cls-card[data-c]',v).forEach(el=>el.onclick=e=>{if(e.target.closest('[data-more]'))return;nav('#/c/'+el.dataset.c)});
+  $$('[data-more]',v).forEach(b=>b.onclick=e=>{e.stopPropagation();classSheet(S.classes.find(c=>c.id===b.dataset.more))});
+}};
+function miniRing(pct){const r=16,c=2*Math.PI*r,v=pct==null?0:Math.max(0,Math.min(100,pct));const col=pct==null?'var(--text3)':v<50?'var(--bad)':v<65?'var(--warn)':'var(--good)';
+  return `<span class="mring"><svg viewBox="0 0 40 40" width="46" height="46"><circle cx="20" cy="20" r="${r}" fill="none" stroke="var(--line)" stroke-width="4"/><circle cx="20" cy="20" r="${r}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${c*v/100} ${c}" transform="rotate(-90 20 20)"/></svg><b style="color:${col}">${pct==null?'—':fmtNum(Math.round(v))+'٪'}</b></span>`}
+function sheet(title,head,sections,onMount){
+  return modal(`<div class="sh-head">${head}<div class="sh-title">${title}</div><button class="iconbtn" data-close>✕</button></div>
+   ${sections.map(sc=>`${sc.t?`<div class="sh-sec">${sc.t}</div>`:''}<div class="sh-list">${sc.items.map(it=>`<button class="sh-item ${it.danger?'danger':''}" data-act="${it.k}"><span class="sh-ic" style="background:${it.c}">${it.e}</span><span class="sh-tx">${it.t}${it.s?`<small>${it.s}</small>`:''}</span><span class="sh-ch">‹</span></button>`).join('')}</div>`).join('')}`,(o,close)=>{
+    o.classList.add('sheet-ov');o.querySelector('.modal').classList.add('sheet');
+    const all=sections.flatMap(s=>s.items);$$('[data-act]',o).forEach(b=>b.onclick=()=>{const it=all.find(x=>x.k===b.dataset.act);if(!it.keep)close();it.f()});onMount&&onMount(o,close)})}
+function classSheet(c){if(!c)return;const st=Stats.studentsOf(c.id);
+  sheet(esc(c.name),`<div class="sh-av" style="background:var(--brand-soft)">${ico('classes',30)}</div>`,[
+   {t:'الفصل',items:[
+    {k:'open',e:'🚪',c:'#3b82f6',t:'فتح الفصل',f:()=>nav('#/c/'+c.id)},
+    {k:'att',e:'✋',c:'#22c55e',t:'تحضير اليوم',f:()=>nav('#/c/'+c.id+'/att')},
+    {k:'rank',e:'🏆',c:'#f59e0b',t:'لوحة الشرف والأوسمة',f:()=>nav('#/track/'+c.id)},
+    {k:'rep',e:'📊',c:'#8b5cf6',t:'تقرير الفصل',f:()=>nav('#/reports')}]},
+   {t:'الطلاب',items:[
+    {k:'add',e:'👤',c:'#0ea5e9',t:'إضافة طالب',f:()=>studentForm({},c.id)},
+    {k:'bulk',e:'👥',c:'#14b8a6',t:'إضافة قائمة طلاب',f:()=>bulkStudents(c.id)},
+    {k:'noor',e:'📗',c:'#16a34a',t:'استيراد من نور / مدرستي',f:()=>nav('#/students')},
+    {k:'cards',e:'🪪',c:'#64748b',t:'طباعة بطاقات الباركود',f:()=>printCards(st)}]},
+   {t:'',items:[
+    {k:'edit',e:'✏️',c:'#6366f1',t:'تعديل الفصل',f:()=>classForm(c)},
+    {k:'del',e:'🗑️',c:'#ef4444',t:'حذف الفصل',danger:true,f:()=>nav('#/class/'+c.id)}]}])}
+
+/* ---------- داخل الفصل ---------- */
+PAGES.c={title:cid=>S.classes.find(c=>c.id===cid)?.name||'الفصل',render(v,cid,tab){
+  const c=S.classes.find(x=>x.id===cid);if(!c){v.innerHTML=emptyState('classes','الفصل غير موجود','','<a class="btn btn-ghost" href="#/home">الفصول</a>');return}
+  SS.setItem('eksir-cc',cid);SS.setItem('eksir-ac',cid);tab=tab||'follow';
+  v.innerHTML=`<div class="c-head"><div class="c-name">${esc(c.name)}</div><div class="grow"></div>
+    <button class="cbtn" id="cAdd" title="إضافة طلاب">＋</button><button class="cbtn" id="cPick" title="اختيار عشوائي">🎲</button><button class="cbtn" id="cGrp" title="مجموعات">👥</button><button class="cbtn" id="cPr" title="طباعة">🖨️</button><button class="cbtn" id="cMore" title="خيارات الفصل">⋯</button></div><div id="cv"></div>`;
+  const host=$('#cv',v);({follow:cFollow,att:cAtt,work:cWork,tools:cTools}[tab]||cFollow)(host,c);
+  $('#cAdd',v).onclick=()=>sheet('إضافة','',[{items:[{k:'a',e:'👤',c:'#0ea5e9',t:'إضافة طالب',f:()=>studentForm({},cid)},{k:'b',e:'👥',c:'#14b8a6',t:'إضافة مجموعة طلاب',s:'لصق قائمة الأسماء',f:()=>bulkStudents(cid)},{k:'n',e:'📗',c:'#16a34a',t:'استيراد من نور / مدرستي',f:()=>nav('#/students')},{k:'q',e:'📝',c:'#8b5cf6',t:'أداة تقويم جديدة',f:()=>assessmentForm({},cid)}]}]);
+  $('#cPick',v).onclick=()=>modal(`<div id="pk"></div><div class="actions"><button class="btn btn-ghost" data-close>إغلاق</button></div>`,o=>drawPick($('#pk',o),cid));
+  $('#cGrp',v).onclick=()=>nav('#/classroom/'+cid+'/groups');
+  $('#cMore',v).onclick=()=>classSheet(c);
+  $('#cPr',v).onclick=()=>sheet('طباعة','',[{items:[
+    {k:'l',e:'📋',c:'#3b82f6',t:'كشف أسماء الفصل',f:()=>printClassList(c)},
+    {k:'c',e:'🪪',c:'#64748b',t:'بطاقات الباركود',f:()=>printCards(Stats.studentsOf(cid))},
+    {k:'p',e:'🤝',c:'#14b8a6',t:'أزواج الأقران',f:()=>nav('#/peers/'+cid)},
+    {k:'r',e:'📊',c:'#8b5cf6',t:'ترتيب المستوى',f:()=>nav('#/peers/'+cid+'/rank')}]}]);
+}};
+function printClassList(c){const st=Stats.studentsOf(c.id).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+  printHTML('كشف '+c.name,`<div class="hd"><div><h1>كشف أسماء — ${esc(c.name)}</h1><div class="muted">${esc(S.profile.school||'')} · ${fmtDate(today())}</div></div></div><table><thead><tr><th>#</th><th>الاسم</th><th>رقم الهوية</th>${'<th style="width:9%"></th>'.repeat(6)}</tr></thead><tbody>${st.map((s,i)=>`<tr><td>${fmtNum(i+1)}</td><td>${esc(s.name)}</td><td>${esc(s.number||'')}</td>${'<td></td>'.repeat(6)}</tr>`).join('')}</tbody></table>`)}
+const C_ICONS=['part','hw','master','creat','memo'];
+function cSort(list,mode){if(mode==='pts')return list.map(s=>({s,p:Track.pts(Track.of(s.id))})).sort((a,b)=>b.p-a.p).map(x=>x.s);if(mode==='lvl')return rankStudents(list).map(x=>x.s);return list.sort((a,b)=>a.name.localeCompare(b.name,'ar'))}
+function cToolbar(id,extra=''){const m=SS.getItem('eksir-csort')||'abc';return `<div class="c-tools"><div class="c-search">${svgI.search}<input id="${id}" placeholder="بحث عن طالب…" value="${esc(SS.getItem('eksir-cq')||'')}"></div><select class="input" id="csort" style="width:auto">${[['abc','أبجدي'],['pts','الأكثر نقاطاً'],['lvl','حسب المستوى']].map(([k,t])=>`<option value="${k}" ${k===m?'selected':''}>${t}</option>`).join('')}</select>${extra}</div>`}
+function cFilter(host,c,draw){const q=$('.c-search input',host);q.oninput=()=>{SS.setItem('eksir-cq',q.value);draw()};$('#csort',host).onchange=e=>{SS.setItem('eksir-csort',e.target.value);draw()}}
+function cList(c){const q=(SS.getItem('eksir-cq')||'').trim();return cSort(Stats.studentsOf(c.id).filter(s=>!q||s.name.includes(q)),SS.getItem('eksir-csort')||'abc')}
+function stuHead(s,i,right=''){return `<div class="sc-head"><span class="sc-num">${fmtNum(i+1)}</span><div class="avatar sc-av" style="background:${avColor(s.name)}">${esc(initials(s.name))}</div><div class="sc-name">${esc(s.name)}</div>${right}<button class="sc-more" data-sm="${s.id}" title="خيارات الطالب">⋯</button></div>`}
+function cFollow(host,c){
+  host.innerHTML=cToolbar('cq',`<span class="muted" style="font-size:12px">اضغط الأيقونة لإضافة نقطة · ＋ لباقي الأيقونات</span>`)+`<div class="sc-grid" id="sg"></div>`;
+  const draw=()=>{const list=cList(c);const g=$('#sg',host);
+    if(!list.length){g.innerHTML=emptyState('students','لا يوجد طلاب','',`<button class="btn btn-primary" id="bl">إضافة الطلاب</button>`);const b=$('#bl',g);if(b)b.onclick=()=>bulkStudents(c.id);return}
+    g.innerHTML=list.map((s,i)=>{const all=Track.of(s.id);const cnt=Track.counts(all);const pts=Track.pts(all);
+      return `<div class="sc" data-s="${s.id}">${stuHead(s,i,`<span class="sc-pts ${pts<0?'neg':''}">${fmtNum(pts)}</span>`)}
+       <div class="sc-icons">${C_ICONS.map(k=>{const m=MKK[k];return `<button class="mk-c" data-k="${k}" title="${m.t}" style="--mc:${m.c}">${m.e}${cnt[k]?`<i>${fmtNum(cnt[k])}</i>`:''}</button>`}).join('')}<button class="mk-c more" data-qm="1" title="باقي الأيقونات">＋</button></div></div>`}).join('')};
+  draw();cFilter(host,c,draw);
+  $('#sg',host).addEventListener('click',async e=>{const card=e.target.closest('.sc');if(!card)return;const s=S.students.find(x=>x.id===card.dataset.s);
+    const b=e.target.closest('button');if(!b){return}
+    if(b.dataset.sm)return studentSheet(s);
+    if(b.dataset.qm){quickMark(s);return}
+    if(b.dataset.k){const m=MKK[b.dataset.k];const r=await addMark(s.id,b.dataset.k);if(r>0){floatPts(b,(m.v>0?'+':'')+fmtNum(m.v),m.v<0);toast(`${m.e} ${m.t} — ${s.name.split(' ')[0]}`)}draw()}});
+}
+const ATT_UI=[['present','حاضر','✔','#22c55e'],['absent','غائب','✖','#ef4444'],['excused','مستأذن','!','#3b82f6'],['late','متأخر','⏱','#f59e0b']];
+function cAtt(host,c){let date=SS.getItem('eksir-cdate')||today();
+  host.innerHTML=cToolbar('cq',`<input class="input" type="date" id="cd" value="${date}" style="width:auto">`)+`<div class="att-sum" id="asum"></div><div class="sc-grid" id="ag"></div>`;
+  const draw=()=>{const list=cList(c);const recs=S.attendance.filter(a=>a.classId===c.id&&a.date===date);const cnt={present:0,absent:0,late:0,excused:0};recs.forEach(r=>cnt[r.status]++);
+    const all=Stats.studentsOf(c.id).length;
+    $('#asum',host).innerHTML=`<button class="att-all" id="allP">✔<span>الكل حاضر</span></button>${ATT_UI.map(([k,t,e,col])=>`<div class="att-k" style="--ac:${col}"><b>${fmtNum(cnt[k])}</b>${t}</div>`).join('')}<div class="att-k"><b>${fmtNum(all-recs.length)}</b>لم يُسجّل</div>`;
+    $('#allP',host).onclick=async()=>{const st=Stats.studentsOf(c.id);await saveMany('attendance',st.map(s=>{const id=date+'_'+s.id;const r=S.attendance.find(a=>a.id===id);return r?r:{id,date,studentId:s.id,classId:c.id,status:'present',part:0}}));toast('سُجّل الجميع حاضرين، عدّل الغائبين فقط');draw()};
+    $('#ag',host).innerHTML=list.length?list.map((s,i)=>{const r=S.attendance.find(a=>a.id===date+'_'+s.id);const st=r?.status;const u=ATT_UI.find(x=>x[0]===st);
+      return `<div class="sc" data-s="${s.id}">${stuHead(s,i,u?`<span class="att-pill" style="background:${u[3]}">${u[1]}</span>`:'')}
+       <div class="att-btns">${ATT_UI.map(([k,t,e,col])=>`<button data-v="${k}" class="${st===k?'on':''}" style="--ac:${col}"><span>${e}</span>${t}</button>`).join('')}</div></div>`}).join(''):emptyState('students','لا يوجد طلاب')};
+  draw();cFilter(host,c,draw);$('#cd',host).onchange=e=>{date=e.target.value||today();SS.setItem('eksir-cdate',date);draw()};
+  $('#ag',host).addEventListener('click',async e=>{const card=e.target.closest('.sc');if(!card)return;const b=e.target.closest('button');if(!b)return;const s=S.students.find(x=>x.id===card.dataset.s);
+    if(b.dataset.sm)return studentSheet(s);
+    if(b.dataset.v){const id=date+'_'+s.id;const r=S.attendance.find(a=>a.id===id)||{id,date,studentId:s.id,classId:c.id,part:0};await save('attendance',{...r,status:b.dataset.v,...(b.dataset.v==='absent'?{part:0}:{})});draw()}});
+}
+function cWork(host,c){const asm=S.assessments.filter(a=>a.classId===c.id&&!a.periodOut).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  host.innerHTML=cToolbar('cq',`<button class="btn btn-primary btn-sm" id="na">＋ أداة تقويم</button><a class="btn btn-ghost btn-sm" href="#/period">📗 درجات الفترة لنور</a>`)+`<div id="wg"></div>`;
+  $('#na',host).onclick=()=>assessmentForm({},c.id);
+  const draw=()=>{const list=cList(c);const g=$('#wg',host);
+    if(!asm.length){g.innerHTML=`<div class="glass card">${emptyState('grades','لا توجد أدوات تقويم لهذا الفصل','أضف اختباراً قصيراً أو واجباً أو مشروعاً وأدخل الدرجات هنا مباشرة')}</div>`;return}
+    g.innerHTML=`<div class="sc-grid">${list.map((s,i)=>{const st=Stats.student(s.id);
+      return `<div class="sc" data-s="${s.id}">${stuHead(s,i,`<span class="sc-pts">${st.avg==null?'—':fmtPct(st.avg)}</span>`)}
+       <div class="wk-row">${asm.map(a=>{const sc=S.scores.find(x=>x.id===a.id+'_'+s.id);return `<label class="wk"><span class="wk-t" title="${esc(a.title)}">${esc(a.title)}</span><span class="wk-v"><input class="wk-in" data-a="${a.id}" data-s="${s.id}" type="number" min="0" max="${a.max}" step="0.25" inputmode="decimal" value="${sc?.score??''}"><small>/ ${fmtNum(a.max)}</small></span></label>`}).join('')}</div></div>`}).join('')}</div>`;
+    $$('.wk-in',g).forEach(inp=>{let t;const commit=async()=>{const a=asm.find(x=>x.id===inp.dataset.a);const val=inp.value.trim();
+        if(val!==''&&(Number(val)<0||Number(val)>a.max)){inp.classList.add('err');return toast(`الدرجة بين ٠ و ${fmtNum(a.max)}`,'bad')}inp.classList.remove('err');
+        const rid=a.id+'_'+inp.dataset.s;if(val==='')await remove('scores',[rid]);else await save('scores',{id:rid,assessmentId:a.id,studentId:inp.dataset.s,score:Number(val)})};
+      inp.addEventListener('input',()=>{clearTimeout(t);saving(true);t=setTimeout(commit,600)});inp.addEventListener('blur',()=>{clearTimeout(t);commit()})})};
+  draw();cFilter(host,c,draw);
+  $('#wg',host).addEventListener('click',e=>{const b=e.target.closest('[data-sm]');if(b)studentSheet(S.students.find(x=>x.id===b.dataset.sm))});
+}
+function cTools(host,c){const id=c.id;
+  const T=[
+   {t:'⚡ التفاعل والألعاب',it:[['🏆','مسابقة الفرق','أسئلة البنك على السبورة','#/contest'],['❓','اسأل زميلك','سائل ومجيب عشوائي','#/peers/'+id+'/ask'],['⚗️','كوّن المركب','لعبة الصيغ الأيونية','#/ions/game'],['🃏','بطاقات المراجعة','مراجعة سريعة للدرس','#/cards'],['📽️','وضع السبورة','عرض على البروجكتر','board']]},
+   {t:'🧑‍🏫 إدارة الصف',it:[['🎲','اختيار عشوائي','بدون تكرار ويستثني الغائبين','#/classroom/'+id+'/pick'],['👥','مجموعات التعلم','متوازنة أو عشوائية','#/classroom/'+id+'/groups'],['⏱️','المؤقت','إدارة زمن النشاط','#/classroom/'+id+'/timer'],['🤝','التعلم بالأقران','قرين متمكّن + زميل','#/peers/'+id]]},
+   {t:'📈 المتابعة والدعم',it:[['🥇','لوحة الشرف والأوسمة','الأفضل أسبوعياً والشهادات','#/track/'+id],['📊','ترتيب المستوى','من الأعلى للأقل','#/peers/'+id+'/rank'],['🧠','أنماط التعلم','بصري · سمعي · حركي','#/styles/'+id],['🩹','الخطط العلاجية','للطلاب المحتاجين دعماً','#/plans'],['📨','أولياء الأمور','رسائل الغياب والمستوى','#/parents/'+id],['📄','تقرير الفصل','للفترة أو الأسبوع','#/reports']]}];
+  host.innerHTML=T.map(g=>`<div class="glass card tl-sec"><h3>${g.t}</h3><div class="tl-grid">${g.it.map(([e,t,s,h])=>`<a class="tl" href="${h==='board'?'#':h}" ${h==='board'?'data-board="1"':''}><span class="tl-ic">${e}</span><span><b>${t}</b><small>${s}</small></span></a>`).join('')}</div></div>`).join('');
+  const bd=$('[data-board]',host);if(bd)bd.onclick=e=>{e.preventDefault();openBoard()};
+}
+/* ---------- قائمة الطالب ---------- */
+function studentSheet(s){if(!s)return;const i=Track.info(s);const plan=S.plans.find(p=>p.studentId===s.id&&p.status==='active');
+  sheet(esc(s.name),`<div class="avatar sh-av" style="background:${avColor(s.name)}">${esc(initials(s.name))}</div>`,[
+   {t:'المكافآت والتعزيز',items:[
+    {k:'pts',e:'⭐',c:'#f59e0b',t:'إضافة نقاط',s:`الرصيد ${fmtNum(i.pts)} نقطة`,f:()=>quickMark(s)},
+    {k:'cert',e:'🏅',c:'#eab308',t:'شهادة تقدير',s:'تُطبع باسم الطالب',f:()=>certModal(s)},
+    {k:'bdg',e:'🎖️',c:'#f97316',t:'الأوسمة',s:`${fmtNum(badgesOf(i).filter(b=>b.on).length)} وسام`,f:()=>nav('#/student/'+s.id)}]},
+   {t:'شؤون الطالب',items:[
+    {k:'file',e:'📁',c:'#3b82f6',t:'ملف الطالب',s:'الحضور والدرجات والنقاط',f:()=>nav('#/student/'+s.id)},
+    {k:'note',e:'📝',c:'#06b6d4',t:'الملاحظات والبيانات',f:()=>studentForm(s)},
+    {k:'plan',e:'🩹',c:'#8b5cf6',t:plan?'الخطة العلاجية':'إنشاء خطة علاجية',f:()=>plan?nav('#/plan/'+plan.id):createPlan(s)},
+    {k:'ls',e:'🧠',c:'#ec4899',t:'اختبار أنماط التعلم',s:s.lstyle?lsDom(s.lstyle).map(k=>LS_T[k].t).join(' + '):'لم يُختبر',f:()=>lsTest(s)}]},
+   {t:'التقويم والدعم',items:[
+    {k:'rep',e:'📄',c:'#0ea5e9',t:'تقرير لولي الأمر',f:()=>studentReport(s)},
+    {k:'card',e:'🪪',c:'#64748b',t:'بطاقة الطالب (باركود)',f:()=>printCards([s])},
+    {k:'move',e:'🔀',c:'#6366f1',t:'نقل إلى فصل آخر',f:()=>moveStudent(s)}]},
+   {t:'',items:[{k:'del',e:'🗑️',c:'#ef4444',t:'حذف الطالب',danger:true,f:async()=>{if(!await confirmBox('حذف الطالب',`سيُحذف «${esc(s.name)}» مع حضوره ودرجاته ونقاطه. لا يمكن التراجع.`))return;await deleteStudents([s.id]);toast('تم حذف الطالب');route()}}]}])}
+function certModal(s){const opts=['التميز في مادة الكيمياء','المشاركة الفاعلة','الانضباط والالتزام','التفوق الدراسي','التحسن الملحوظ','الإبداع في المختبر'];
+  modal(`<h2>🏅 شهادة تقدير</h2><div class="muted" style="margin-bottom:8px">${esc(s.name)}</div><div class="field"><label>سبب التقدير</label><select class="input" id="cr">${opts.map(o=>`<option>${o}</option>`).join('')}<option value="">أخرى…</option></select></div>
+   <div class="field" id="cof" style="display:none"><label>اكتب السبب</label><input class="input" id="co"></div>
+   <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="cev"> إضافة كشاهد في ملف الإنجاز</label>
+   <div class="actions"><button class="btn btn-primary" id="go">🖨️ طباعة</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`,(o,close)=>{
+    $('#cr',o).onchange=()=>{$('#cof',o).style.display=$('#cr',o).value?'none':''};
+    $('#go',o).onclick=()=>{const r=$('#cr',o).value||$('#co',o).value.trim()||'التميز';close();printCertificate(s,'تقدير','🏅',`تقديراً لـ${r} في مادة الكيمياء`);
+      if($('#cev',o).checked)evEdit({type:'cert',title:`شهادة تقدير للطالب ${s.name} — ${r}`,classId:s.classId})}})}
+function moveStudent(s){const others=S.classes.filter(c=>c.id!==s.classId);if(!others.length)return toast('لا يوجد فصل آخر','bad');
+  modal(`<h2>🔀 نقل الطالب</h2><div class="muted" style="margin-bottom:8px">${esc(s.name)} — من ${esc(Stats.className(s.classId))}</div><div class="field"><label>إلى الفصل</label><select class="input" id="tc">${others.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
+   <div class="muted" style="font-size:12px">تبقى نقاطه وحضوره السابق محفوظة في ملفه.</div><div class="actions"><button class="btn btn-primary" id="go">نقل</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`,(o,close)=>{
+    $('#go',o).onclick=async()=>{await save('students',{...s,classId:$('#tc',o).value});close();toast('تم النقل');route()}})}
+
+/* ---------- مساحة المعلم ---------- */
+const SPACE_SUB={dashboard:'الأرقام والمهام',timetable:'حصصك الأسبوعية',calendar:'المواعيد والاختبارات',attendance:'لكل الفصول',classroom:'اختيار، مجموعات، مؤقت',track:'النقاط والأوسمة',peers:'أزواج ودعم',contest:'منافسة الفرق',library:'الدروس والملفات',preps:'تحضير الدروس',pacing:'توزيع الدروس على الأسابيع',cards:'مراجعة سريعة',lab:'جدول دوري وجزيئات 3D',experiments:'٣٠ تجربة بالسلامة',ions:'الصيغ ولعبة المركبات',calc:'كتلة مولية، موازنة، pH',bank:'أسئلة واختبارات',omr:'صحّح بالكاميرا',grades:'أدوات التقويم',period:'درجات نور الجاهزة',classes:'إدارة الفصول',students:'كل الطلاب والاستيراد',plans:'علاجية وإثرائية',styles:'بصري، سمعي، حركي',parents:'الرسائل والسجل',reports:'تقارير الفترة',weekly:'للمدير',portfolio:'شواهد الأداء',platforms:'روابط سريعة',settings:'النسخ والمظهر'};
+PAGES.space={title:'مساحة المعلم',render(v){
+  const groups=[];let g=null;NAV.forEach(n=>{if(n.sec!=null){g={t:n.sec,items:[]};groups.push(g)}else if(g&&!['settings','portfolio'].includes(n.r))g.items.push(n)});
+  const favs=navFavs().map(r=>NAV.find(n=>n.r===r)).filter(Boolean);
+  const tile=n=>`<a class="sp" href="#/${n.r}"><span class="sp-ic">${ico(n.i,38)}</span><span class="sp-tx"><b>${n.t}</b><small>${SPACE_SUB[n.r]||''}</small></span><button class="sp-fav ${favs.includes(n)?'on':''}" data-f="${n.r}" title="المفضلة">${favs.includes(n)?'★':'☆'}</button></a>`;
+  v.innerHTML=`${favs.length?`<div class="glass card sp-sec"><h3>★ المفضلة</h3><div class="sp-grid">${favs.map(tile).join('')}</div></div>`:''}
+   ${groups.filter(g=>g.items.length&&g.t).map(g=>`<div class="glass card sp-sec"><h3>${g.t}</h3><div class="sp-grid">${g.items.map(tile).join('')}</div></div>`).join('')}`;
+  $$('[data-f]',v).forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();let fv=navFavs();const r=b.dataset.f;fv=fv.includes(r)?fv.filter(x=>x!==r):[...fv,r];LS.setItem('eksir-navfav',JSON.stringify(fv));route()});
+}};
 
 /* ================= بدء فصل دراسي أو عام دراسي جديد ================= */
 function newTermModal(){
