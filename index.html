@@ -1191,11 +1191,11 @@ function scanStudent(onFound){let stream=null,timer=null;
         const det=new BarcodeDetector({formats:['code_128','qr_code','ean_13']});timer=setInterval(async()=>{try{const r=await det.detect(vid);if(r[0])hit(r[0].rawValue)}catch(e){}},350)}catch(e){$('#msg',o).textContent='تعذّر تشغيل الكاميرا: '+e.message}};
     o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]'))stop()})});
 }
-function quickMark(s){const i=Track.info(s);
+function quickMark(s,onMark){const i=Track.info(s);
   modal(`<div style="display:flex;gap:12px;align-items:center"><div class="avatar" style="width:56px;height:56px;font-size:20px;border-radius:18px;background:${avColor(s.name)}">${esc(initials(s.name))}</div><div style="flex:1"><h2 style="margin:0">${esc(s.name)}</h2><div class="muted">${esc(Stats.className(s.classId))} · نقاط الأسبوع: <b>${fmtNum(i.wPts)}</b></div></div></div>
    <button class="mkrow att" data-att="1" style="margin-top:14px;width:100%">${mkIco('_att',40)}<span class="mk-l">تسجيل حاضر</span></button><div class="mk-list">${MK.map(m=>`<button class="mkrow" data-k="${m.k}">${mkIco(m.k,40)}<span class="mk-l">${m.t}</span><b class="mk-v ${m.v<0?'neg':''}">${m.v>0?'+':''}${fmtNum(m.v)}</b></button>`).join('')}</div>
    <div class="actions"><a class="btn btn-ghost" href="#/student/${s.id}">ملف الطالب</a><button class="btn btn-ghost" id="again">مسح طالب آخر</button><button class="btn btn-ghost" data-close>إغلاق</button></div>`,(o,close)=>{
-    $$('[data-k]',o).forEach(b=>b.onclick=async()=>{const r=await addMark(s.id,b.dataset.k);if(r>0){floatPts(b,(MKK[b.dataset.k].v>0?'+':'')+MKK[b.dataset.k].v,MKK[b.dataset.k].v<0);toast(`${MKK[b.dataset.k].e} ${MKK[b.dataset.k].t} — ${s.name.split(' ')[0]}`)}});
+    $$('[data-k]',o).forEach(b=>b.onclick=async()=>{const r=await addMark(s.id,b.dataset.k);if(r>0){floatPts(b,(MKK[b.dataset.k].v>0?'+':'')+MKK[b.dataset.k].v,MKK[b.dataset.k].v<0);toast(`${MKK[b.dataset.k].e} ${MKK[b.dataset.k].t} — ${s.name.split(' ')[0]}`)}if(onMark){close();onMark(b.dataset.k)}});
     $('[data-att]',o).onclick=async()=>{const d=today(),id=d+'_'+s.id;const r=S.attendance.find(a=>a.id===id);await save('attendance',{...(r||{id,date:d,studentId:s.id,classId:s.classId,part:0}),status:'present'});toast(`سُجّل ${s.name.split(' ')[0]} حاضراً`)};
     $('#again',o).onclick=()=>{close();scanStudent(quickMark)};o.addEventListener('click',e=>{if(e.target.closest('[data-close]')||e.target===o)setTimeout(route,0)})});
 }
@@ -3949,17 +3949,17 @@ function cFilter(host,c,draw){const q=$('.c-search input',host);q.oninput=()=>{S
 function cList(c){const q=(SS.getItem('eksir-cq')||'').trim();return cSort(Stats.studentsOf(c.id).filter(s=>!q||s.name.includes(q)),SS.getItem('eksir-csort')||'abc')}
 function stuHead(s,i,right=''){return `<div class="sc-head"><span class="sc-num">${fmtNum(i+1)}</span><div class="avatar sc-av" style="background:${avColor(s.name)}">${esc(initials(s.name))}</div><div class="sc-name">${esc(s.name)}</div>${right}<button class="sc-more" data-sm="${s.id}" title="خيارات الطالب">⋯</button></div>`}
 function cFollow(host,c){
-  host.innerHTML=cToolbar('cq',`<span class="muted" style="font-size:12px">اضغط الأيقونة لإضافة نقطة · ＋ لباقي الأيقونات</span>`)+`<div class="sc-grid" id="sg"></div>`;
+  host.innerHTML=cToolbar('cq',`<span class="muted" style="font-size:12px">＋ لاختيار نقطة · اضغط الرمز الظاهر لإضافة مرة أخرى</span>`)+`<div class="sc-grid" id="sg"></div>`;
   const draw=()=>{const list=cList(c);const g=$('#sg',host);
     if(!list.length){g.innerHTML=emptyState('students','لا يوجد طلاب','',`<button class="btn btn-primary" id="bl">إضافة الطلاب</button>`);const b=$('#bl',g);if(b)b.onclick=()=>bulkStudents(c.id);return}
     g.innerHTML=list.map((s,i)=>{const all=Track.of(s.id);const cnt=Track.counts(all);const pts=Track.pts(all);
       return `<div class="sc" data-s="${s.id}">${stuHead(s,i,`<span class="sc-pts ${pts<0?'neg':''}">${fmtNum(pts)}</span>`)}
-       <div class="sc-icons">${C_ICONS.map(k=>{const m=MKK[k];return `<button class="mk-c solid" data-k="${k}" title="${m.t}" style="--mc:${(C_GLY[k]||[m.c])[0]}">${cGlyph(k)}${cnt[k]?`<i>${fmtNum(cnt[k])}</i>`:''}</button>`}).join('')}<button class="mk-c more" data-qm="1" title="باقي الأيقونات">＋</button></div></div>`}).join('')};
+       <div class="sc-icons">${MK.map(m=>m.k).filter(k=>cnt[k]).map(k=>{const m=MKK[k];return `<button class="mk-c solid" data-k="${k}" title="${m.t}" style="--mc:${(C_GLY[k]||[m.c])[0]}">${cGlyph(k)}${cnt[k]>1?`<i>${fmtNum(cnt[k])}</i>`:''}</button>`}).join('')}<button class="mk-c more" data-qm="1" title="إضافة نقطة">＋</button></div></div>`}).join('')};
   draw();cFilter(host,c,draw);
   $('#sg',host).addEventListener('click',async e=>{const card=e.target.closest('.sc');if(!card)return;const s=S.students.find(x=>x.id===card.dataset.s);
     const b=e.target.closest('button');if(!b){return}
     if(b.dataset.sm)return studentSheet(s);
-    if(b.dataset.qm){quickMark(s);return}
+    if(b.dataset.qm){quickMark(s,()=>draw());return}
     if(b.dataset.k){const m=MKK[b.dataset.k];const r=await addMark(s.id,b.dataset.k);if(r>0){floatPts(b,(m.v>0?'+':'')+fmtNum(m.v),m.v<0);toast(`${m.e} ${m.t} — ${s.name.split(' ')[0]}`)}draw()}});
 }
 const ATT_UI=[['present','حاضر','✔','#22c55e'],['absent','غائب','✖','#ef4444'],['excused','مستأذن','!','#3b82f6'],['late','متأخر','⏱','#f59e0b']];
