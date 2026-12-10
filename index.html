@@ -412,6 +412,9 @@ svg.barcode{max-width:100%;height:auto}
 .att-btns button span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--ac);color:#fff;font-size:16px}.att-btns button.on{background:color-mix(in srgb,var(--ac) 75%,#fff);color:#fff}.att-btns button:active{transform:scale(.93)}
 :root[data-theme="dark"] .att-btns button.on{background:color-mix(in srgb,var(--ac) 65%,#000)}
 .wk-row{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px}.wk-grid{grid-template-columns:repeat(auto-fill,minmax(440px,1fr))}.wk-sum{font-size:19px;color:var(--brand2)}.wk{position:relative}.wk.lnk{background:color-mix(in srgb,var(--brand2) 9%,var(--line))}.wk-link{position:absolute;bottom:4px;inset-inline-end:6px;font-size:11px}
+.sc2{display:flex;gap:12px;align-items:center}.sc2-av{position:relative;flex:none}.sc2-av .avatar{width:84px;height:84px;border-radius:50%;font-size:26px}.sc2-av .sc-num{position:absolute;top:-4px;inset-inline-start:-6px;z-index:1}
+.sc2-main{flex:1;min-width:0}.sc2-top{display:flex;align-items:center;gap:8px}.sc2 .wk-row{margin-top:8px}
+@media (max-width:480px){.sc2-av .avatar{width:56px;height:56px;font-size:18px}}
 .wk-heads{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.wk-h{border:1px solid var(--glass-border);background:var(--glass-strong);border-radius:12px;padding:5px 10px;cursor:pointer;font:inherit;font-size:13px;color:var(--text)}.wk-h small{color:var(--text3)}.wk-h:hover{border-color:var(--brand2)}
 .wk{flex:0 0 118px;min-height:96px;justify-content:center;background:var(--line);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:4px;align-items:center}
 .wk-t{font-size:12.5px;font-weight:700;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wk-v{display:flex;align-items:center;gap:4px}.wk-v small{color:var(--text2);font-size:13px}
@@ -3970,17 +3973,18 @@ function wkItemForm(c,a={}){const isNew=!a.id;const pos=MK.filter(m=>m.v>0&&!m.w
       await save('assessments',rec);if(link)await wkSyncLinks(c);close();toast('تم الحفظ');route()};
     const d=$('#del',o);if(d)d.onclick=async()=>{if(!await confirmBox('حذف العنصر',`سيُحذف «${esc(a.title)}» مع درجاته.`))return;await remove('scores',S.scores.filter(x=>x.assessmentId===a.id).map(x=>x.id));await remove('assessments',a.id);close();route()}})}
 function cWork(host,c){
-  host.innerHTML=cToolbar('cq',`<button class="btn btn-primary btn-sm" id="na">＋ عنصر</button><a class="btn btn-ghost btn-sm" href="#/period">📗 درجات الفترة لنور</a>`)+`<div id="wg"></div>`;
+  host.innerHTML=cToolbar('cq',`<button class="btn btn-primary btn-sm" id="na">＋ عنصر</button><button class="btn btn-ghost btn-sm" id="ei">✎ العناصر</button><a class="btn btn-ghost btn-sm" href="#/period">📗 درجات الفترة لنور</a>`)+`<div id="wg"></div>`;
   $('#na',host).onclick=()=>wkItemForm(c);
+  $('#ei',host).onclick=()=>{const L=asmL();if(!L.length)return wkItemForm(c);sheet('عناصر أعمال السنة','',[{items:L.map(a=>({k:a.id,e:a.link?'🔗':'📝',c:a.link?'#2563eb':'#0f9b8e',t:a.title,s:`من ${fmtNum(a.max)}${a.link?' · مربوط بنقاط المتابعة':''}`,f:()=>{if(a.quizId||a.periodCol)return nav('#/assessment/'+a.id);wkItemForm(c,a)}}))},{items:[{k:'new',e:'＋',c:'#22c55e',t:'إضافة عنصر جديد',f:()=>wkItemForm(c)}]}])};
   const asmL=()=>S.assessments.filter(a=>a.classId===c.id&&!a.periodOut).sort((a,b)=>(a.order??0)-(b.order??0)||(a.date||'').localeCompare(b.date||''));
   const total=(s,asm)=>{let g=0,m=0,any=false;asm.forEach(a=>{const v=wkScore(a,s.id);if(v!=null){g+=v;any=true}m+=Number(a.max||0)});return{g,m,any}};
   const draw=async()=>{await wkSyncLinks(c);const asm=asmL();const list=cList(c);const g=$('#wg',host);
     if(!asm.length){g.innerHTML=`<div class="glass card">${emptyState('grades','لا توجد عناصر لأعمال السنة','أضف عناصرك مثل: اختبارات قصيرة /20، الواجبات /10، بحوث ومشروعات /5، مشاركة /15 (يمكن ربطها بنقاط المتابعة)','<button class="btn btn-primary" id="na2">＋ عنصر</button>')}</div>`;$('#na2',g).onclick=()=>wkItemForm(c);return}
-    g.innerHTML=`<div class="wk-heads">${asm.map(a=>`<button class="wk-h" data-ed="${a.id}" title="تعديل">${a.link?'🔗 ':''}${esc(a.title)} <small>/${fmtNum(a.max)}</small> ✎</button>`).join('')}</div>
-     <div class="sc-grid wk-grid">${list.map((s,i)=>{const t=total(s,asm);
-      return `<div class="sc" data-s="${s.id}">${stuHead(s,i,`<span class="sc-pts" title="${t.any?fmtPct(t.g/t.m*100):''}">${t.any?fmtNum(Math.round(t.g*100)/100):'٠'}</span>`)}<div class="wk-row">${asm.map(a=>{const v=wkScore(a,s.id);
-        return `<label class="wk ${a.link?'lnk':''}"><span class="wk-t" title="${esc(a.title)}">${esc(a.title)}</span><span class="wk-v">${a.link?`<b class="wk-sum">${v==null?'٠':fmtNum(v)}</b>`:`<input class="wk-in" data-a="${a.id}" data-s="${s.id}" type="number" min="0" max="${a.max}" step="0.25" inputmode="decimal" value="${v??''}">`}<small>/ ${fmtNum(a.max)}</small></span>${a.link?'<span class="wk-link" title="مربوط بنقاط المتابعة">🔗</span>':''}</label>`}).join('')}</div></div>`}).join('')}</div>`;
-    $$('[data-ed]',g).forEach(b=>b.onclick=()=>{const a=S.assessments.find(x=>x.id===b.dataset.ed);if(a.quizId||a.periodCol)return nav('#/assessment/'+a.id);wkItemForm(c,a)});
+    g.innerHTML=`<div class="sc-grid wk-grid">${list.map((s,i)=>{const t=total(s,asm);
+      return `<div class="sc sc2" data-s="${s.id}"><div class="sc2-av"><span class="sc-num">${fmtNum(i+1)}</span><div class="avatar" style="background:${avColor(s.name)}">${esc(initials(s.name))}</div></div>
+       <div class="sc2-main"><div class="sc2-top"><div class="sc-name">${esc(s.name)}</div><span class="sc-pts" title="${t.any?fmtPct(t.g/t.m*100):''}">${t.any?fmtNum(Math.round(t.g*100)/100):'٠'}</span><button class="sc-more" data-sm="${s.id}" title="خيارات الطالب">⋯</button></div>
+       <div class="wk-row">${asm.map(a=>{const v=wkScore(a,s.id);
+        return `<label class="wk ${a.link?'lnk':''}"><span class="wk-t" title="${esc(a.title)}">${esc(a.title)}</span><span class="wk-v">${a.link?`<b class="wk-sum">${v==null?'٠':fmtNum(v)}</b>`:`<input class="wk-in" data-a="${a.id}" data-s="${s.id}" type="number" min="0" max="${a.max}" step="0.25" inputmode="decimal" value="${v??''}">`}<small>/ ${fmtNum(a.max)}</small></span>${a.link?'<span class="wk-link" title="مربوط بنقاط المتابعة">🔗</span>':''}</label>`}).join('')}</div></div></div>`}).join('')}</div>`;
     $$('.wk-in',g).forEach(inp=>{let tm;const commit=async()=>{const a=asm.find(x=>x.id===inp.dataset.a);const val=inp.value.trim();
         if(val!==''&&(Number(val)<0||Number(val)>a.max)){inp.classList.add('err');return toast(`الدرجة بين ٠ و ${fmtNum(a.max)}`,'bad')}inp.classList.remove('err');await wkSave(a,inp.dataset.s,val);
         const card=inp.closest('.sc');const t=total(S.students.find(x=>x.id===inp.dataset.s),asm);card.querySelector('.sc-pts').textContent=t.any?fmtNum(Math.round(t.g*100)/100):'٠'};
