@@ -404,6 +404,8 @@ svg.barcode{max-width:100%;height:auto}
 .sc-icons{display:flex;gap:8px;justify-content:space-between;margin-top:10px}
 .mk-c{position:relative;width:52px;height:52px;border-radius:50%;border:0;font-size:24px;cursor:pointer;background:color-mix(in srgb,var(--mc) 22%,var(--glass-strong));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--mc) 45%,transparent);transition:transform .1s}
 .mk-c:active{transform:scale(.88)}.mk-c i{position:absolute;top:-4px;inset-inline-end:-4px;background:var(--brand2);color:#fff;font-style:normal;font-size:11px;font-weight:800;border-radius:10px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 4px;border:2px solid var(--glass-strong)}
+.mk-c.solid{background:var(--mc);box-shadow:0 0 0 4px color-mix(in srgb,var(--mc) 18%,transparent);display:grid;place-items:center}.mk-c.solid i{background:#2563eb}
+.sc-icons .mk-c{width:58px;height:58px}
 .mk-c.more{background:var(--line);box-shadow:none;color:var(--text2);font-size:22px}
 .att-sum{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin-bottom:12px}.att-all{display:flex;align-items:center;gap:8px;border:0;border-radius:18px;background:var(--good);color:#fff;font-size:20px;font-weight:800;padding:8px 16px;cursor:pointer}.att-all span{font-size:15px}
 .att-k{background:var(--glass-strong);border:1px solid var(--glass-border);border-radius:16px;padding:6px 12px;font-size:12px;color:var(--text2);display:flex;flex-direction:column;align-items:center;border-bottom:3px solid var(--ac,var(--line))}.att-k b{font-size:18px;color:var(--text)}
@@ -3914,7 +3916,14 @@ PAGES.c={title:cid=>S.classes.find(c=>c.id===cid)?.name||'الفصل',render(v,c
 }};
 function printClassList(c){const st=Stats.studentsOf(c.id).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
   printHTML('كشف '+c.name,`<div class="hd"><div><h1>كشف أسماء — ${esc(c.name)}</h1><div class="muted">${esc(S.profile.school||'')} · ${fmtDate(today())}</div></div></div><table><thead><tr><th>#</th><th>الاسم</th><th>رقم الهوية</th>${'<th style="width:9%"></th>'.repeat(6)}</tr></thead><tbody>${st.map((s,i)=>`<tr><td>${fmtNum(i+1)}</td><td>${esc(s.name)}</td><td>${esc(s.number||'')}</td>${'<td></td>'.repeat(6)}</tr>`).join('')}</tbody></table>`)}
-const C_ICONS=['part','hw','master','creat','memo'];
+const C_ICONS=['part','master','neglect','creat','hw'];
+const C_GLY={
+ part:['#22c55e','<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'],
+ master:['#22c7b8','<path d="M14.5 20v-2.6h1.6c1 0 1.7-.8 1.7-1.7v-2l1.4-.6-1.5-2.6C17.3 6.8 15 4.5 11.8 4.5 8.4 4.5 5.8 7.1 5.8 10.4c0 1.8.8 3.3 2 4.4V20z" fill="#fff"/><path d="M9.6 9.6l1.7 1.7 3-3.2" fill="none" stroke="#22c7b8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'],
+ neglect:['#f43f5e','<path d="M7 7l10 10M17 7L7 17" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>'],
+ creat:['#fbb040','<path d="M12 4.2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.6l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>'],
+ hw:['#3b82f6','<path d="M15.2 5.2l3.6 3.6-9.4 9.4-4.3.8.8-4.3z" fill="#fff"/><path d="M13.6 6.8l3.6 3.6" stroke="#3b82f6" stroke-width="1.4"/>']};
+const cGlyph=k=>{const g=C_GLY[k];return g?`<svg viewBox="0 0 24 24" width="30" height="30">${g[1]}</svg>`:MKK[k].e};
 function cSort(list,mode){if(mode==='pts')return list.map(s=>({s,p:Track.pts(Track.of(s.id))})).sort((a,b)=>b.p-a.p).map(x=>x.s);if(mode==='lvl')return rankStudents(list).map(x=>x.s);return list.sort((a,b)=>a.name.localeCompare(b.name,'ar'))}
 function cToolbar(id,extra=''){const m=SS.getItem('eksir-csort')||'abc';return `<div class="c-tools"><div class="c-search">${svgI.search}<input id="${id}" placeholder="بحث عن طالب…" value="${esc(SS.getItem('eksir-cq')||'')}"></div><select class="input" id="csort" style="width:auto">${[['abc','أبجدي'],['pts','الأكثر نقاطاً'],['lvl','حسب المستوى']].map(([k,t])=>`<option value="${k}" ${k===m?'selected':''}>${t}</option>`).join('')}</select>${extra}</div>`}
 function cFilter(host,c,draw){const q=$('.c-search input',host);q.oninput=()=>{SS.setItem('eksir-cq',q.value);draw()};$('#csort',host).onchange=e=>{SS.setItem('eksir-csort',e.target.value);draw()}}
@@ -3926,7 +3935,7 @@ function cFollow(host,c){
     if(!list.length){g.innerHTML=emptyState('students','لا يوجد طلاب','',`<button class="btn btn-primary" id="bl">إضافة الطلاب</button>`);const b=$('#bl',g);if(b)b.onclick=()=>bulkStudents(c.id);return}
     g.innerHTML=list.map((s,i)=>{const all=Track.of(s.id);const cnt=Track.counts(all);const pts=Track.pts(all);
       return `<div class="sc" data-s="${s.id}">${stuHead(s,i,`<span class="sc-pts ${pts<0?'neg':''}">${fmtNum(pts)}</span>`)}
-       <div class="sc-icons">${C_ICONS.map(k=>{const m=MKK[k];return `<button class="mk-c" data-k="${k}" title="${m.t}" style="--mc:${m.c}">${m.e}${cnt[k]?`<i>${fmtNum(cnt[k])}</i>`:''}</button>`}).join('')}<button class="mk-c more" data-qm="1" title="باقي الأيقونات">＋</button></div></div>`}).join('')};
+       <div class="sc-icons">${C_ICONS.map(k=>{const m=MKK[k];return `<button class="mk-c solid" data-k="${k}" title="${m.t}" style="--mc:${(C_GLY[k]||[m.c])[0]}">${cGlyph(k)}${cnt[k]?`<i>${fmtNum(cnt[k])}</i>`:''}</button>`}).join('')}<button class="mk-c more" data-qm="1" title="باقي الأيقونات">＋</button></div></div>`}).join('')};
   draw();cFilter(host,c,draw);
   $('#sg',host).addEventListener('click',async e=>{const card=e.target.closest('.sc');if(!card)return;const s=S.students.find(x=>x.id===card.dataset.s);
     const b=e.target.closest('button');if(!b){return}
