@@ -405,7 +405,7 @@ svg.barcode{max-width:100%;height:auto}
 .mk-c{position:relative;width:52px;height:52px;border-radius:50%;border:0;font-size:24px;cursor:pointer;background:color-mix(in srgb,var(--mc) 22%,var(--glass-strong));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--mc) 45%,transparent);transition:transform .1s}
 .mk-c:active{transform:scale(.88)}.mk-c i{position:absolute;top:-4px;inset-inline-end:-4px;background:var(--brand2);color:#fff;font-style:normal;font-size:11px;font-weight:800;border-radius:10px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 4px;border:2px solid var(--glass-strong)}
 .mk-c.solid{background:var(--mc);box-shadow:0 0 0 4px color-mix(in srgb,var(--mc) 18%,transparent);display:grid;place-items:center}.mk-c.solid i{background:#2563eb}
-.sc-icons .mk-c{width:58px;height:58px}.sc-icons{flex-wrap:wrap;row-gap:10px}.mk-c.empty{background:color-mix(in srgb,var(--text2) 12%,var(--glass-strong));box-shadow:none}.mk-c.empty:hover{background:color-mix(in srgb,var(--brand) 18%,var(--glass-strong))}
+.sc-icons .mk-c{width:58px;height:58px}.sc-icons{flex-wrap:wrap;row-gap:10px}.sc-icons .mk-c{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}.mk-c.empty{background:color-mix(in srgb,var(--text2) 12%,var(--glass-strong));box-shadow:none}.mk-c.empty:hover{background:color-mix(in srgb,var(--brand) 18%,var(--glass-strong))}
 .mk-c.more{background:var(--line);box-shadow:none;color:var(--text2);font-size:22px}
 .att-sum{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin-bottom:12px}.att-all{display:flex;align-items:center;gap:8px;border:0;border-radius:18px;background:var(--good);color:#fff;font-size:20px;font-weight:800;padding:8px 16px;cursor:pointer}.att-all span{font-size:15px}
 .att-k{background:var(--glass-strong);border:1px solid var(--glass-border);border-radius:16px;padding:6px 12px;font-size:12px;color:var(--text2);display:flex;flex-direction:column;align-items:center;border-bottom:3px solid var(--ac,var(--line))}.att-k b{font-size:18px;color:var(--text)}
@@ -3949,19 +3949,34 @@ function cFilter(host,c,draw){const q=$('.c-search input',host);q.oninput=()=>{S
 function cList(c){const q=(SS.getItem('eksir-cq')||'').trim();return cSort(Stats.studentsOf(c.id).filter(s=>!q||s.name.includes(q)),SS.getItem('eksir-csort')||'abc')}
 function stuHead(s,i,right=''){return `<div class="sc-head"><span class="sc-num">${fmtNum(i+1)}</span><div class="avatar sc-av" style="background:${avColor(s.name)}">${esc(initials(s.name))}</div><div class="sc-name">${esc(s.name)}</div>${right}<button class="sc-more" data-sm="${s.id}" title="خيارات الطالب">⋯</button></div>`}
 function cFollow(host,c){
-  host.innerHTML=cToolbar('cq',`<span class="muted" style="font-size:12px">اضغط دائرة فارغة لاختيار نقطة · اضغط الرمز الظاهر لإضافة مرة أخرى</span>`)+`<div class="sc-grid" id="sg"></div>`;
+  host.innerHTML=cToolbar('cq',`<span class="muted" style="font-size:12px">دائرة فارغة = اختيار نقطة · ضغطة على الرمز = +١ · ضغطة مطوّلة = حذف</span>`)+`<div class="sc-grid" id="sg"></div>`;
   const draw=()=>{const list=cList(c);const g=$('#sg',host);
     if(!list.length){g.innerHTML=emptyState('students','لا يوجد طلاب','',`<button class="btn btn-primary" id="bl">إضافة الطلاب</button>`);const b=$('#bl',g);if(b)b.onclick=()=>bulkStudents(c.id);return}
     g.innerHTML=list.map((s,i)=>{const all=Track.of(s.id);const cnt=Track.counts(all);const pts=Track.pts(all);
       return `<div class="sc" data-s="${s.id}">${stuHead(s,i,`<span class="sc-pts ${pts<0?'neg':''}">${fmtNum(pts)}</span>`)}
        <div class="sc-icons">${(E=>E.concat(Array(5-E.length%5).fill(null)))(MK.map(m=>m.k).filter(k=>cnt[k])).map(k=>{if(!k)return `<button class="mk-c empty" data-qm="1" title="إضافة نقطة"></button>`;const m=MKK[k];return `<button class="mk-c solid" data-k="${k}" title="${m.t}" style="--mc:${(C_GLY[k]||[m.c])[0]}">${cGlyph(k)}${cnt[k]>1?`<i>${fmtNum(cnt[k])}</i>`:''}</button>`}).join('')}</div></div>`}).join('')};
   draw();cFilter(host,c,draw);
-  $('#sg',host).addEventListener('click',async e=>{const card=e.target.closest('.sc');if(!card)return;const s=S.students.find(x=>x.id===card.dataset.s);
+  let lpT=0,lpDone=false;const sg=$('#sg',host);
+  const lpOpen=b=>{const card=b.closest('.sc');const s=S.students.find(x=>x.id===card.dataset.s);if(s&&b.dataset.k)markEdit(s,b.dataset.k,draw)};
+  sg.addEventListener('pointerdown',e=>{const b=e.target.closest('.mk-c.solid');if(!b)return;lpDone=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpDone=true;navigator.vibrate&&navigator.vibrate(30);lpOpen(b)},550)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>sg.addEventListener(ev,()=>clearTimeout(lpT)));
+  sg.addEventListener('contextmenu',e=>{const b=e.target.closest('.mk-c.solid');if(!b)return;e.preventDefault();clearTimeout(lpT);if(!lpDone){lpDone=true;lpOpen(b)}});
+  sg.addEventListener('click',async e=>{const card=e.target.closest('.sc');if(!card)return;const s=S.students.find(x=>x.id===card.dataset.s);
     const b=e.target.closest('button');if(!b){return}
+    if(lpDone){lpDone=false;return}
     if(b.dataset.sm)return studentSheet(s);
     if(b.dataset.qm){quickMark(s,()=>draw());return}
     if(b.dataset.k){const m=MKK[b.dataset.k];const r=await addMark(s.id,b.dataset.k);if(r>0){floatPts(b,(m.v>0?'+':'')+fmtNum(m.v),m.v<0);toast(`${m.e} ${m.t} — ${s.name.split(' ')[0]}`)}draw()}});
 }
+function markEdit(s,k,after){const m=MKK[k];const list=()=>S.marks.filter(x=>x.studentId===s.id&&x.k===k).sort((a,b)=>b.at-a.at);
+  modal(`<div style="display:flex;gap:12px;align-items:center">${mkIco(k,52)}<div><h2 style="margin:0">${esc(m.t)}</h2><div class="muted">${esc(s.name)} · العدد: <b id="me-n">${fmtNum(list().length)}</b></div></div></div>
+   <div class="actions" style="justify-content:stretch;flex-wrap:wrap"><button class="btn btn-primary" id="me-add" style="flex:1">＋ إضافة واحدة</button><button class="btn btn-ghost" id="me-del" style="flex:1">－ حذف آخر واحدة</button></div>
+   <div class="actions"><button class="btn btn-danger" id="me-all">حذف الكل</button><button class="btn btn-ghost" data-close>إغلاق</button></div>`,(o,close)=>{
+    const upd=()=>{const n=list().length;$('#me-n',o).textContent=fmtNum(n);after&&after();if(!n)close()};
+    $('#me-add',o).onclick=async()=>{const r=await addMark(s.id,k);if(r>0)toast(`أُضيف «${m.t}»`);upd()};
+    $('#me-del',o).onclick=async()=>{const l=list()[0];if(!l)return;await remove('marks',l.id);toast(`حُذفت واحدة من «${m.t}»`);upd()};
+    $('#me-all',o).onclick=async()=>{const l=list();if(!l.length)return;if(!await confirmBox('حذف الكل',`حذف كل «${esc(m.t)}» (${fmtNum(l.length)}) للطالب ${esc(s.name)}؟`))return;for(const x of l)await remove('marks',x.id);toast(`حُذف «${m.t}» من الطالب`);upd();close()};
+  })}
 const ATT_UI=[['present','حاضر','✔','#22c55e'],['absent','غائب','✖','#ef4444'],['excused','مستأذن','!','#3b82f6'],['late','متأخر','⏱','#f59e0b']];
 function cAtt(host,c){let date=SS.getItem('eksir-cdate')||today();
   host.innerHTML=cToolbar('cq',`<input class="input" type="date" id="cd" value="${date}" style="width:auto">`)+`<div class="att-sum" id="asum"></div><div class="sc-grid" id="ag"></div>`;
