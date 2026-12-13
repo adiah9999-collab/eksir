@@ -1918,7 +1918,7 @@ const PF_EL=[
 ];
 const EV_TYPES={strategy:{t:'تنفيذ استراتيجية',e:'🧩',el:'strategies'},lesson:{t:'درس / تحضير',e:'📘',el:'plan'},report:{t:'تقرير',e:'📄',el:'analysis'},activity:{t:'نشاط / فعالية',e:'🎯',el:'plan'},
   course:{t:'دورة / ورشة تدريبية',e:'🎓',el:'community'},visit:{t:'زيارة / تبادل خبرات',e:'👥',el:'community'},parent:{t:'تواصل مع ولي أمر',e:'📞',el:'parents'},
-  test:{t:'اختبار / أداة تقويم',e:'📝',el:'assess'},remedial:{t:'خطة علاجية / إثرائية',e:'🩹',el:'results'},cert:{t:'شهادة / شكر',e:'🏅',el:'duties'},other:{t:'أخرى',e:'📎',el:''}};
+  test:{t:'اختبار / أداة تقويم',e:'📝',el:'assess'},remedial:{t:'خطة علاجية / إثرائية',e:'🩹',el:'results'},cert:{t:'شهادة / شكر',e:'🏅',el:'env'},other:{t:'أخرى',e:'📎',el:''}};
 const STRATEGIES=['التعلم التعاوني','العصف الذهني','فكّر — زاوج — شارك','الاستقصاء العلمي','حل المشكلات','التعلم القائم على المشروع','الصف المقلوب','خرائط المفاهيم','المحطات العلمية','التجربة العملية / العرض العملي','المختبر الافتراضي (المحاكاة)','الجكسو (التعلم بالأحجية)','الرؤوس المرقمة','القبعات الست','K-W-L (الجدول الذاتي)','التعلم باللعب','لعب الأدوار','المناقشة والحوار','التدريس التبادلي','النمذجة','التعلم بالأقران','السؤال الذهبي','بطاقات الخروج','التعلم المدمج','الخرائط الذهنية','دورة التعلم الخماسية (5E)','التنبؤ — الملاحظة — التفسير (POE)','شكل V'];
 const elOf=id=>PF_EL.find(e=>e.id===id);
 const evCount=id=>S.evidence.filter(x=>x.el===id).length+(id==='parents'?S.contacts.length:0);
@@ -1970,7 +1970,7 @@ function evEdit(pre={},dropped=[]){const isNew=!pre.id;const x={type:'strategy',
    <div class="field"><label>المؤشرات التي يحققها الشاهد</label><div id="inds" class="pf-inds"></div></div>
    <div class="field"><label>الهدف / الوصف</label><textarea class="input" name="goal" style="min-height:56px" placeholder="الهدف من الشاهد أو وصف مختصر">${esc(x.goal||'')}</textarea></div>
    <div class="field"><label>إجراءات التنفيذ</label><textarea class="input" name="steps" style="min-height:70px" placeholder="خطوات التنفيذ كما تمت في الحصة">${esc(x.steps||'')}</textarea></div>
-   <div class="field"><label>النتائج والأثر</label><textarea class="input" name="result" style="min-height:56px" placeholder="مثال: تفاعل ٢٥ طالباً، وارتفعت نتيجة التقويم الختامي…">${esc(x.result||'')}</textarea></div>
+   <div class="field"><label style="display:flex;align-items:center;gap:8px">النتائج والأثر <button type="button" class="btn btn-ghost btn-sm" id="evfill" style="margin-inline-start:auto">↻ تعبئة من بيانات الفصل</button></label><textarea class="input" name="result" style="min-height:56px" placeholder="مثال: تفاعل ٢٥ طالباً، وارتفعت نتيجة التقويم الختامي…">${esc(x.result||'')}</textarea></div>
    <div class="field"><label>رابط (اختياري)</label><input class="input" name="url" dir="ltr" value="${esc(x.url||'')}" placeholder="https://… (مقطع، ملف Drive، منشور)"></div>
    <div class="field"><label>الملفات والصور</label><div class="drop" id="fd" style="padding:12px">${ico('backup',30)}<div style="font-size:13px">اسحب الصور والملفات هنا أو اضغط للاختيار</div><input type="file" id="fi" multiple hidden></div><div id="fls" class="list" style="margin-top:6px"></div></div>
    <div class="actions"><button class="btn btn-primary">${isNew?'حفظ الشاهد':'حفظ التعديل'}</button>${isNew?'':`<button type="button" class="btn btn-ghost" id="pr">🖨️ طباعة التقرير</button><button type="button" class="btn btn-danger" id="del">${svgI.trash} حذف</button>`}<button type="button" class="btn btn-ghost" data-close>إلغاء</button></div></form>`,(o,close)=>{
@@ -1982,6 +1982,7 @@ function evEdit(pre={},dropped=[]){const isNew=!pre.id;const x={type:'strategy',
       $$('[data-rm]',o).forEach(b=>b.onclick=()=>{removed.push(b.dataset.rm);drawFiles()});$$('[data-rp]',o).forEach(b=>b.onclick=()=>{pending.splice(+b.dataset.rp,1);drawFiles()});
       $$('[data-open]',o).forEach(b=>b.onclick=()=>evOpenFile(x.files.find(z=>z.id===b.dataset.open)))};
     drawInds();stw();drawFiles();
+    $('#evfill',o).onclick=()=>{const d=f.date.value||today();const r=evImpact(f.classId.value||null,null,d);if(!r){toast('لا توجد بيانات مسجلة لهذا الفصل في آخر أسبوعين','bad');return}f.result.value=[f.result.value.trim(),r].filter(Boolean).join('\n')};
     f.el.onchange=()=>{x.ind=[];x.el=f.el.value;drawInds()};
     f.type.onchange=()=>{const d=EV_TYPES[f.type.value].el;if(d&&isNew&&!pre.el){f.el.value=d;x.el=d;x.ind=[];drawInds()}stw()};
     const fd=$('#fd',o),fi=$('#fi',o);fd.onclick=e=>{if(e.target!==fi)fi.click()};fi.onchange=()=>{pending.push(...fi.files);fi.value='';drawFiles()};
@@ -2028,14 +2029,29 @@ async function printPortfolio(only){const I=pfInfo();const els=only?PF_EL.filter
     body+=`${pfSig()}</div>`}
   printHTML('ملف الإنجاز — '+I.teacher,body)}
 
+
+/* ---------- النتائج والأثر من بيانات التطبيق الفعلية ---------- */
+function evImpact(cid,from,to){to=to||today();if(!from){const d=parseD(to);d.setDate(d.getDate()-13);from=ymd(d)}
+  const inC=x=>!cid||x.classId===cid;const inR=d=>d&&d>=from&&d<=to;const out=[];
+  const st=cid?Stats.studentsOf(cid):S.students;
+  const at=Stats.att(a=>inC(a)&&inR(a.date));if(at.n)out.push(`نسبة الحضور ${fmtPct(at.presentRate)} (${fmtNum(at.n)} سجل حضور)`);
+  const mk=S.marks.filter(m=>inC(m)&&inR(m.date));const pos=mk.filter(m=>m.v>0),neg=mk.filter(m=>m.v<0);
+  if(mk.length){const pt=pos.filter(m=>m.k==='part').length;const who=new Set(pos.map(m=>m.studentId)).size;
+    out.push(`سُجّلت ${fmtNum(pos.length)} نقطة إيجابية${pt?` منها ${fmtNum(pt)} مشاركة`:''} لـ ${fmtNum(who)} طالب من أصل ${fmtNum(st.length)}${neg.length?`، مقابل ${fmtNum(neg.length)} ملاحظة سلوكية`:''}`)}
+  const asIn=S.assessments.filter(a=>inC(a)&&inR(a.date)&&!a.wk&&!a.period).map(a=>a.id);const avIn=asIn.length?Stats.avg(x=>asIn.includes(x.assessmentId)):null;
+  const asB=S.assessments.filter(a=>inC(a)&&a.date&&a.date<from&&!a.wk&&!a.period).map(a=>a.id);const avB=asB.length?Stats.avg(x=>asB.includes(x.assessmentId)):null;
+  if(avIn!=null)out.push(`متوسط التقويمات في الفترة ${fmtPct(avIn)}${avB!=null?` مقارنة بـ ${fmtPct(avB)} قبلها (${avIn>=avB?'تحسّن':'تراجع'} ${fmtNum(Math.abs(Math.round((avIn-avB)*10)/10))} نقطة)`:''}`);
+  return out.length?`من بيانات التطبيق (${fmtDate(from)} – ${fmtDate(to)}${cid?' · '+Stats.className(cid):''}):\n• `+out.join('\n• '):''}
+const evRes=(q,cid,from,to,all)=>[q,cid||all?evImpact(cid,from,to):''].filter(Boolean).join('\n');
+
 /* ---------- إضافة شاهد مباشرة من صفحات التطبيق ---------- */
-function evFromTopic(t){const c=S.courses.find(x=>x.id===t.courseId);evEdit({type:'strategy',el:'strategies',topicId:t.id,title:`تنفيذ درس «${t.title}»`,goal:c?`${c.name} — ${t.title}`:''})}
+function evFromTopic(t){const c=S.courses.find(x=>x.id===t.courseId);const d=parseD(today());d.setDate(d.getDate()-6);evEdit({type:'strategy',el:'strategies',topicId:t.id,title:`تنفيذ درس «${t.title}»`,ind:[0,1],goal:`${c?c.name+' — ':''}${t.title}: إكساب الطلاب مفاهيم الدرس ومهاراته باستراتيجية مناسبة لطبيعة المحتوى وحاجات الطلاب.`,steps:'التهيئة وربط الدرس بالخبرات السابقة ← عرض المفاهيم بالوسائل والتقنيات المناسبة ← نشاط تطبيقي فردي/جماعي ← تقويم ختامي وتغذية راجعة.',result:evRes('تفاعل الطلاب مع أنشطة الدرس، وتحقق أهدافه بحسب نتائج التقويم الختامي.',null,ymd(d),today())})}
 function evFromPlan(p,s){const st=Stats.student(s.id);
   evEdit({type:'remedial',el:'results',classId:s.classId,title:`خطة علاجية للطالب ${s.name}`,goal:[...(p.reasons||[]),p.weak?'جوانب الضعف: '+p.weak:''].filter(Boolean).join('\n'),
     steps:(p.actions||[]).map(a=>(a.done?'✔ ':'• ')+a.t).join('\n'),result:`قبل الخطة: المتوسط ${fmtPct(p.before?.avg)}، الحضور ${fmtPct(p.before?.att)}، المشاركة ${fmtPct(p.before?.part)}\nالآن: المتوسط ${fmtPct(st.avg)}، الحضور ${fmtPct(st.att.presentRate)}، المشاركة ${fmtPct(st.part)}${p.result?'\n'+p.result:''}`,ind:[2,3]})}
 function evFromTrack(cid){const wk=weekOf(today());const list=Stats.studentsOf(cid).map(s=>({s,w:Track.pts(Track.of(s.id).filter(m=>m.wk===wk))})).sort((a,b)=>b.w-a.w);const top=list.filter(x=>x.w>0).slice(0,3);
   evEdit({type:'activity',el:'env',classId:cid,title:`لوحة التميز الأسبوعي والأوسمة — ${Stats.className(cid)}`,goal:'تحفيز الطلاب بنظام نقاط سلوكية (مشاركة، حفظ، إبداع، إتقان، واجب، تميز أسبوعي) وأوسمة وشهادات، مع باركود لكل طالب لتسجيل النقاط بسرعة.',
-    result:top.length?'متصدرو الأسبوع: '+top.map(x=>`${x.s.name} (${fmtNum(x.w)} نقطة)`).join('، '):'',ind:[0,3]})}
+    steps:'تسجيل نقاط الطلاب يومياً (مشاركة، حفظ، إبداع، إتقان، واجب…) ← عرض لوحة أبطال الأسبوع ← منح الأوسمة وشهادات التقدير للمتميزين.',ind:[0,3],result:evRes(top.length?'متصدرو الأسبوع: '+top.map(x=>`${x.s.name} (${fmtNum(x.w)} نقطة)`).join('، '):'ارتفاع دافعية الطلاب للمشاركة والانضباط.',cid,wk,today())})}
 
 /* ================= أدوات الحصة: اختيار عشوائي، مجموعات، مؤقت ================= */
 const GROUP_NAMES=[['الهيدروجين','H'],['الكربون','C'],['النيتروجين','N'],['الأكسجين','O'],['الصوديوم','Na'],['الحديد','Fe'],['النحاس','Cu'],['الذهب','Au'],['الفضة','Ag'],['الكالسيوم','Ca'],['الكلور','Cl'],['المغنيسيوم','Mg']];
@@ -2329,7 +2345,7 @@ PAGES.experiment={title:id=>labxById(id)?.t||'تجربة',render(v,id){const x=l
    ${labxExpHTML(x)}
    ${done.length?`<div class="glass card" style="margin-top:14px"><h3>📁 مرات التنفيذ المسجلة</h3>${evList(done)}</div>`:''}`;
   wireLabxExp(v);$('#pt',v).onclick=()=>printLabx(x,false);$('#ps',v).onclick=()=>printLabx(x,true);if(done.length)wireEvList(v);
-  $('#ev',v).onclick=()=>evEdit({type:'activity',el:'strategies',strategy:'التجربة العملية / العرض العملي',labx:x.id,topicId:tps[0]?.id,title:`تنفيذ تجربة: ${x.t}`,goal:x.goal,steps:x.steps.map((s,i)=>`${i+1}. ${s}`).join('\n'),ind:[0,2]});
+  $('#ev',v).onclick=()=>evEdit({type:'activity',el:'strategies',strategy:'التجربة العملية / العرض العملي',labx:x.id,topicId:tps[0]?.id,title:`تنفيذ تجربة: ${x.t}`,goal:x.goal,result:evRes('نفّذ الطلاب التجربة بأنفسهم مع الالتزام بقواعد السلامة، ولاحظوا النتائج وسجلوها وفسروها علمياً، مما عزّز فهمهم للمفهوم وربطه بالواقع.',null,null,today()),steps:x.steps.map((s,i)=>`${i+1}. ${s}`).join('\n'),ind:[0,2]});
 }};
 function printLabx(x,student){const I=pfInfo();const tp=labxTopics(x)[0];const cs=tp&&S.courses.find(c=>c.id===tp.courseId);
   const li=(a,o)=>`<${o?'ol':'ul'}>${a.map(s=>`<li>${esc(s)}</li>`).join('')}</${o?'ol':'ul'}>`;
@@ -2744,7 +2760,7 @@ PAGES.prep={title:id=>'تحضير: '+(S.topics.find(t=>t.id===id)?.title||''),re
   $('#exa',v).onclick=async()=>{const cid=$('#exc',v).value;if(!cid)return toast('أنشئ فصلاً أولاً','bad');p.exec=[...(p.exec||[]),{classId:cid,date:$('#exd',v).value||today()}];await persist();if(!t.done)await save('topics',{...t,done:$('#exd',v).value||today()});drawEx();toast('سُجّل التنفيذ وعُلّم الدرس «تم شرحه»')};
   $('#pr',v).onclick=async()=>{clearTimeout(tm);await persist();printPrep(t,p)};
   $('#mad',v).onclick=async()=>{clearTimeout(tm);await persist();prepToPlatform(t,p)};
-  $('#ev',v).onclick=async()=>{clearTimeout(tm);await persist();const lx=(p.exec||[]).slice(-1)[0];evEdit({type:'lesson',el:'plan',topicId:tid,classId:lx?.classId,date:lx?.date||today(),strategy:p.strategy||'',title:`تحضير وتنفيذ درس «${t.title}»`,goal:p.obj||'',steps:[p.warm&&'التهيئة: '+p.warm,p.steps].filter(Boolean).join('\n'),result:p.refl||'',ind:[0,1]})};
+  $('#ev',v).onclick=async()=>{clearTimeout(tm);await persist();const lx=(p.exec||[]).slice(-1)[0];evEdit({type:'lesson',el:'plan',topicId:tid,classId:lx?.classId,date:lx?.date||today(),strategy:p.strategy||'',title:`تحضير وتنفيذ درس «${t.title}»`,goal:p.obj||'',steps:[p.warm&&'التهيئة: '+p.warm,p.steps].filter(Boolean).join('\n'),result:evRes(p.refl||'تحققت أهداف الدرس وفق ما ظهر في التقويم الختامي وتفاعل الطلاب.',lx?.classId,lx?.date,lx?.date),ind:[0,1]})};
 }};
 function printPrep(t,p){const I=pfInfo();const c=S.courses.find(x=>x.id===t.courseId);const ch=S.chapters.find(x=>x.id===t.chapterId);const nl=s=>esc(s||'').replace(/\n/g,'<br>');
   printHTML('تحضير '+t.title,`${PF_CSS}${pfHead()}<div class="pft"><h1>خطة درس: ${esc(t.title)}</h1><div>${esc(c?.name||'')} · الفصل ${fmtNum(ch?.n)}: ${esc(ch?.title||'')} · الزمن ${fmtNum(+p.dur||45)} دقيقة</div></div>
@@ -2787,7 +2803,7 @@ PAGES.reports={title:'التقارير',render(v){
   $('#c',v).onchange=e=>{cid=e.target.value;SS.setItem('eksir-rc',cid);cur=draw()};$('#p',v).onchange=e=>{per=e.target.value;SS.setItem('eksir-rp',per);cur=draw()};
   $('#f1',v).onchange=e=>{from=e.target.value;cur=draw()};$('#f2',v).onchange=e=>{to=e.target.value;cur=draw()};
   $('#pr',v).onclick=()=>printReport(cid,cur.R,cur.rg,per);$('#pa',v).onclick=()=>printAllClasses(periodRange(per,from,to),per);
-  $('#ev',v).onclick=()=>{const R=cur.R;evEdit({type:'report',el:'analysis',classId:cid,title:`تقرير ${per==='week'||per==='lastweek'?'أسبوعي':per==='all'?'فصلي':'دوري'}: ${Stats.className(cid)}`,goal:'متابعة مستوى الشعبة وتحليل نتائجها وتشخيص احتياجات الطلاب.',
+  $('#ev',v).onclick=()=>{const R=cur.R;evEdit({type:'report',el:'analysis',classId:cid,title:`تقرير ${per==='week'||per==='lastweek'?'أسبوعي':per==='all'?'فصلي':'دوري'}: ${Stats.className(cid)}`,goal:'متابعة مستوى الشعبة وتحليل نتائجها وتشخيص احتياجات الطلاب.',steps:'جمع بيانات الحضور والتقويمات والمشاركة للفترة ← تصنيف الطلاب في فئات الأداء ← تحديد المحتاجين لخطط علاجية ← صياغة التوصيات.',
     result:`نسبة الحضور ${R.att.length?fmtPct((R.c.present+R.c.late)/R.att.length*100):'—'}، متوسط الشعبة ${fmtPct(R.avgAll)}، ${fmtNum(R.bands[4].n)} طلاب دون ٦٠٪، ${fmtNum(R.plans.act)} خطط علاجية نشطة.${R.rec.length?'\nالتوصيات: '+R.rec.join(' '):''}`,ind:[0,2,3]})};
 }};
 function printReport(cid,R,rg,per){printHTML('تقرير '+Stats.className(cid),`${PF_CSS}${pfHead()}<div class="pft"><h1>تقرير متابعة: ${esc(Stats.className(cid))}</h1><div>${per==='all'?'الفصل الدراسي كاملاً':`من ${fmtDate(rg[0])} إلى ${fmtDate(rg[1])}`}</div></div>
@@ -3592,7 +3608,7 @@ PAGES.weekly={title:'التقرير الأسبوعي',render(v,ws){ws=ws&&/^\d{4
   v.innerHTML=`<div class="toolbar"><a class="btn btn-ghost btn-sm" href="#/weekly/${sh(-1)}">→ الأسبوع السابق</a><b>${fmtDate(D.ws)} – ${fmtDate(D.we)}</b>${ws<sundayStr(today())?`<a class="btn btn-ghost btn-sm" href="#/weekly/${sh(1)}">الأسبوع التالي ←</a>`:''}<span class="grow"></span><button class="btn btn-ghost" id="ev">📁 حفظه كشاهد</button><button class="btn btn-primary" id="pr">🖨️ طباعة / PDF</button></div>
    <div class="glass card weekly">${weeklyHTML(D,false)}</div>`;
   $('#pr',v).onclick=()=>printHTML('التقرير الأسبوعي '+D.ws,weeklyHTML(D,true));
-  $('#ev',v).onclick=()=>evEdit({type:'report',el:'duties',title:`التقرير الأسبوعي (${fmtDate(D.ws)} – ${fmtDate(D.we)})`,date:D.we,steps:D.cls.map(x=>`${x.c.name}: ${fmtNum(x.tps.length)} درس منجز، حضور ${x.rate==null?'—':fmtPct(x.rate)}، ${fmtNum(x.as.length)} تقويم`).join('\n')});
+  $('#ev',v).onclick=()=>evEdit({type:'report',el:'plan',ind:[0,1],title:`التقرير الأسبوعي (${fmtDate(D.ws)} – ${fmtDate(D.we)})`,date:D.we,goal:'توثيق ما نُفّذ خلال الأسبوع من دروس وتقويمات ومتابعة، ورفعه لإدارة المدرسة.',result:evRes((()=>{const nt=D.cls.reduce((n,x)=>n+x.tps.length,0),na=D.cls.reduce((n,x)=>n+x.as.length,0);const l=[nt&&`إنجاز ${fmtNum(nt)} درس`,na&&`تطبيق ${fmtNum(na)} أداة تقويم`,D.plansNew.length&&`تفعيل ${fmtNum(D.plansNew.length)} خطة علاجية`,D.labs.length&&`تنفيذ ${fmtNum(D.labs.length)} تجربة عملية`].filter(Boolean);return l.length?`خلال الأسبوع تم ${l.join('، و')} في ${fmtNum(D.cls.length)} شعبة.`:'متابعة سير العمل في الشعب وتوثيقه لإدارة المدرسة.'})(),null,D.ws,D.we,true),steps:D.cls.map(x=>`${x.c.name}: ${fmtNum(x.tps.length)} درس منجز، حضور ${x.rate==null?'—':fmtPct(x.rate)}، ${fmtNum(x.as.length)} تقويم`).join('\n')});
 }};
 
 /* ================= مختبر الصيغ الأيونية ================= */
@@ -3761,7 +3777,7 @@ function peerPairsUI(host,cid){const c=peerCfg(cid);const st=Stats.studentsOf(ci
   const cn=Stats.className(cid);
   $('#pr',host).onclick=()=>printHTML('التعلم بالأقران',`<div class="hd"><div><h1>أزواج التعلم بالأقران</h1><div class="muted">${esc(cn)} · ${fmtDate(d)}</div></div><div class="muted">${esc(S.profile.school||'')}</div></div>
     <table><thead><tr><th>#</th><th>القرين المعلّم</th><th>المتعلّم</th><th>الجلسات</th><th>ملاحظات</th></tr></thead><tbody>${c.pairs.map((p,i)=>`<tr><td>${fmtNum(i+1)}</td><td>${esc(byId[p[0]].name)}</td><td>${p.slice(1).map(id=>esc(byId[id].name)).join('<br>')}</td><td>${fmtNum(sessions(i).length)}</td><td style="width:30%"></td></tr>`).join('')}</tbody></table>`);
-  $('#ev',host).onclick=()=>{const n=(c.log||[]).length;evEdit({type:'strategy',strategy:'التعلم بالأقران',classId:cid,title:`تطبيق استراتيجية التعلم بالأقران — ${cn}`,
+  $('#ev',host).onclick=()=>{const n=(c.log||[]).length;const f0=(c.log||[]).map(l=>l.d).sort()[0];const hm=S.marks.filter(m=>m.classId===cid&&m.k==='help').length;evEdit({type:'strategy',el:'strategies',ind:[1,3],strategy:'التعلم بالأقران',classId:cid,title:`تطبيق استراتيجية التعلم بالأقران — ${cn}`,goal:'رفع مستوى الطلاب المحتاجين للدعم بمساعدة زملائهم المتمكنين، وتنمية مهارات الحوار والتعاون.',result:evRes(`نُفّذت ${fmtNum(n)} جلسة تعلم بالأقران${hm?`، ونال الطلاب المساعدون ${fmtNum(hm)} نقطة «مساعدة زميل»`:''}.`,cid,f0,today()),
     steps:`تكوين ${fmtNum(c.pairs.length)} مجموعة أقران حسب المستوى (متمكّن + محتاج للدعم)، وتنفيذ ${fmtNum(n)} جلسة تعلم بالأقران مع متابعة المعلم.`})};
 }
 
@@ -4088,7 +4104,7 @@ function certModal(s){const opts=['التميز في مادة الكيمياء',
    <div class="actions"><button class="btn btn-primary" id="go">🖨️ طباعة</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`,(o,close)=>{
     $('#cr',o).onchange=()=>{$('#cof',o).style.display=$('#cr',o).value?'none':''};
     $('#go',o).onclick=()=>{const r=$('#cr',o).value||$('#co',o).value.trim()||'التميز';close();printCertificate(s,'تقدير','🏅',`تقديراً لـ${r} في مادة الكيمياء`);
-      if($('#cev',o).checked)evEdit({type:'cert',el:'env',ind:[3,0],title:`شهادة تقدير للطالب ${s.name} — ${r}`,classId:s.classId,goal:`تحفيز الطلاب وتعزيز السلوك الإيجابي بتكريم الطالب ${s.name} تقديراً لـ${r}.`,steps:'رصد أداء الطالب في المتابعة اليومية ← اختيار المتميز ← طباعة شهادة التقدير وتسليمها أمام زملائه.'})}})}
+      if($('#cev',o).checked)evEdit({type:'cert',el:'env',ind:[3,0],title:`شهادة تقدير للطالب ${s.name} — ${r}`,classId:s.classId,goal:`تحفيز الطلاب وتعزيز السلوك الإيجابي بتكريم الطالب ${s.name} تقديراً لـ${r}.`,steps:'رصد أداء الطالب في المتابعة اليومية ← اختيار المتميز ← طباعة شهادة التقدير وتسليمها أمام زملائه.',result:(()=>{const a=Track.of(s.id);const p=Track.pts(a);const st=Stats.student(s.id);return [`تعزيز دافعية الطالب ${s.name} وتحفيز زملائه على الاقتداء به.`,`رصيد الطالب في المتابعة: ${fmtNum(p)} نقطة${st.avg!=null?`، ومتوسط تقويماته ${fmtPct(st.avg)}`:''}${st.att.n?`، ونسبة حضوره ${fmtPct(st.att.presentRate)}`:''}.`].join('\n')})()})}})}
 function moveStudent(s){const others=S.classes.filter(c=>c.id!==s.classId);if(!others.length)return toast('لا يوجد فصل آخر','bad');
   modal(`<h2>🔀 نقل الطالب</h2><div class="muted" style="margin-bottom:8px">${esc(s.name)} — من ${esc(Stats.className(s.classId))}</div><div class="field"><label>إلى الفصل</label><select class="input" id="tc">${others.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
    <div class="muted" style="font-size:12px">تبقى نقاطه وحضوره السابق محفوظة في ملفه.</div><div class="actions"><button class="btn btn-primary" id="go">نقل</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`,(o,close)=>{
