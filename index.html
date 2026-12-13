@@ -4113,18 +4113,19 @@ const MKX_GLY={
  heart:'<path d="M12 19.5s-7-4.3-7-9.4A3.9 3.9 0 0112 7.8a3.9 3.9 0 017 2.3c0 5.1-7 9.4-7 9.4z" fill="#fff"/>'};
 const MKX_COL=['#ef4444','#f97316','#fbbf24','#22c55e','#14b8a6','#0ea5e9','#3b82f6','#6366f1','#8b5cf6','#ec4899','#64748b','#a16207'];
 const MKX_SEED=[{k:'x_turn',t:'الالتفات المتكرر',v:-1,c:'#f97316',g:'eye'},{k:'x_move',t:'كثرة الحركة',v:-1,c:'#ef4444',g:'run'}];
+const MKX_SEED2=[{k:'x_research',t:'مشروع بحث',v:5,c:'#6366f1',g:'flask'}];
 const mkxGly=(g,c)=>(MKX_GLY[g]||MKX_GLY.star).replace(/currentColor/g,c);
 function mkxList(){return (S.profile&&S.profile.mkx)||[]}
 function mkxApply(){for(let i=MK.length-1;i>=0;i--)if(MK[i].x){delete MKK[MK[i].k];delete MK_G[MK[i].k];MK.splice(i,1)}
   for(const m of mkxList()){const e={k:m.k,t:m.t,e:m.v<0?'⚠️':'⭐',v:+m.v,c:m.c,x:true};MK.push(e);MKK[m.k]=e;MK_G[m.k]=[m.c,mkxGly(m.g,m.c)]}}
 async function mkxSave(list){S.profile.mkx=list;await setMeta('profile',S.profile);mkxApply()}
-async function mkxSeed(){if(S.profile.mkxSeeded)return;S.profile.mkxSeeded=1;const l=mkxList().slice();for(const m of MKX_SEED)if(!l.some(x=>x.k===m.k))l.push(m);await mkxSave(l)}
+async function mkxSeed(){const v=S.profile.mkxSeeded||0;if(v>=2)return;const l=mkxList().slice();const add=v<1?MKX_SEED:[];for(const m of add.concat(MKX_SEED2))if(!l.some(x=>x.k===m.k))l.push(m);S.profile.mkxSeeded=2;await mkxSave(l)}
 {const _la=loadAll;loadAll=async function(){await _la();mkxApply();if(S.profile&&S.profile.teacher)try{await mkxSeed()}catch(e){}}}
 function mkxForm(m,after){const isNew=!m;m=m?{...m}:{k:'x_'+uid(),t:'',v:-1,c:MKX_COL[0],g:'eye'};
   const prev=()=>`<span class="mki" style="--mc:${m.c};width:56px;height:56px"><svg viewBox="0 0 24 24" width="35" height="35">${mkxGly(m.g,m.c)}</svg></span>`;
   modal(`<h2>${isNew?'＋ رمز جديد':'تعديل الرمز'}</h2>
    <div style="display:flex;gap:14px;align-items:center;margin:6px 0 12px"><div id="xp">${prev()}</div><div class="field" style="flex:1;margin:0"><label>اسم الرمز</label><input class="input" id="xt" maxlength="30" placeholder="مثال: الالتفات المتكرر" value="${esc(m.t)}"></div></div>
-   <div class="field"><label>النقاط</label><div class="seg" id="xv">${[-3,-2,-1,1,2,3].map(v=>`<button type="button" data-p="${v}" class="${+m.v===v?'on':''}" style="font-size:15px;padding:7px 14px">${v>0?'+':'−'}${fmtNum(Math.abs(v))}</button>`).join('')}</div></div>
+   <div class="field"><label>النقاط</label><div class="seg" id="xv">${[-3,-2,-1,1,2,3,5].map(v=>`<button type="button" data-p="${v}" class="${+m.v===v?'on':''}" style="font-size:15px;padding:7px 14px">${v>0?'+':'−'}${fmtNum(Math.abs(v))}</button>`).join('')}</div></div>
    <div class="field"><label>اللون</label><div style="display:flex;flex-wrap:wrap;gap:8px" id="xc">${MKX_COL.map(c=>`<button type="button" data-c="${c}" style="width:34px;height:34px;border-radius:50%;border:3px solid ${c===m.c?'var(--text)':'transparent'};background:${c};cursor:pointer"></button>`).join('')}</div></div>
    <div class="field"><label>الشكل</label><div style="display:flex;flex-wrap:wrap;gap:8px" id="xg"></div></div>
    <div class="actions"><button class="btn btn-primary" id="xs">حفظ</button>${isNew?'':'<button class="btn btn-danger" id="xd">حذف الرمز</button>'}<button class="btn btn-ghost" data-close>إلغاء</button></div>`,(o,close)=>{
