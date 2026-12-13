@@ -405,7 +405,7 @@ svg.barcode{max-width:100%;height:auto}
 .mk-c{position:relative;width:52px;height:52px;border-radius:50%;border:0;font-size:24px;cursor:pointer;background:color-mix(in srgb,var(--mc) 22%,var(--glass-strong));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--mc) 45%,transparent);transition:transform .1s}
 .mk-c:active{transform:scale(.88)}.mk-c i{position:absolute;top:-4px;inset-inline-end:-4px;background:var(--brand2);color:#fff;font-style:normal;font-size:11px;font-weight:800;border-radius:10px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 4px;border:2px solid var(--glass-strong)}
 .mk-c.solid{background:var(--mc);box-shadow:0 0 0 4px color-mix(in srgb,var(--mc) 18%,transparent);display:grid;place-items:center}.mk-c.solid i{background:#2563eb}
-.sc-icons .mk-c{width:58px;height:58px}.sc-icons{flex-wrap:wrap;row-gap:10px}.sc-icons .mk-c{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}.mk-c.empty{background:color-mix(in srgb,var(--text2) 12%,var(--glass-strong));box-shadow:none}.mk-c.empty:hover{background:color-mix(in srgb,var(--brand) 18%,var(--glass-strong))}
+.sc-icons .mk-c{width:58px;height:58px}.sc-icons{flex-wrap:wrap;row-gap:10px}.sc-icons .mk-c{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}.mkrow.mk-add{border-style:dashed}.mk-c.empty{background:color-mix(in srgb,var(--text2) 12%,var(--glass-strong));box-shadow:none}.mk-c.empty:hover{background:color-mix(in srgb,var(--brand) 18%,var(--glass-strong))}
 .mk-c.more{background:var(--line);box-shadow:none;color:var(--text2);font-size:22px}
 .att-sum{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin-bottom:12px}.att-all{display:flex;align-items:center;gap:8px;border:0;border-radius:18px;background:var(--good);color:#fff;font-size:20px;font-weight:800;padding:8px 16px;cursor:pointer}.att-all span{font-size:15px}
 .att-k{background:var(--glass-strong);border:1px solid var(--glass-border);border-radius:16px;padding:6px 12px;font-size:12px;color:var(--text2);display:flex;flex-direction:column;align-items:center;border-bottom:3px solid var(--ac,var(--line))}.att-k b{font-size:18px;color:var(--text)}
@@ -1193,10 +1193,11 @@ function scanStudent(onFound){let stream=null,timer=null;
 }
 function quickMark(s,onMark){const i=Track.info(s);
   modal(`<div style="display:flex;gap:12px;align-items:center"><div class="avatar" style="width:56px;height:56px;font-size:20px;border-radius:18px;background:${avColor(s.name)}">${esc(initials(s.name))}</div><div style="flex:1"><h2 style="margin:0">${esc(s.name)}</h2><div class="muted">${esc(Stats.className(s.classId))} · نقاط الأسبوع: <b>${fmtNum(i.wPts)}</b></div></div></div>
-   <button class="mkrow att" data-att="1" style="margin-top:14px;width:100%">${mkIco('_att',40)}<span class="mk-l">تسجيل حاضر</span></button><div class="mk-list">${MK.map(m=>`<button class="mkrow" data-k="${m.k}">${mkIco(m.k,40)}<span class="mk-l">${m.t}</span><b class="mk-v ${m.v<0?'neg':''}">${m.v>0?'+':''}${fmtNum(m.v)}</b></button>`).join('')}</div>
-   <div class="actions"><a class="btn btn-ghost" href="#/student/${s.id}">ملف الطالب</a><button class="btn btn-ghost" id="again">مسح طالب آخر</button><button class="btn btn-ghost" data-close>إغلاق</button></div>`,(o,close)=>{
+   <button class="mkrow att" data-att="1" style="margin-top:14px;width:100%">${mkIco('_att',40)}<span class="mk-l">تسجيل حاضر</span></button><div class="mk-list">${MK.map(m=>`<button class="mkrow" data-k="${m.k}">${mkIco(m.k,40)}<span class="mk-l">${m.t}</span><b class="mk-v ${m.v<0?'neg':''}">${m.v>0?'+':''}${fmtNum(m.v)}</b></button>`).join('')}<button class="mkrow mk-add" data-mkadd="1"><span class="mki" style="--mc:var(--line);width:40px;height:40px;color:var(--text2);font-size:24px;font-weight:700">＋</span><span class="mk-l">رمز جديد</span></button></div>
+   <div class="actions"><a class="btn btn-ghost" href="#/student/${s.id}">ملف الطالب</a><button class="btn btn-ghost" id="mkman">✎ رموزي</button><button class="btn btn-ghost" id="again">مسح طالب آخر</button><button class="btn btn-ghost" data-close>إغلاق</button></div>`,(o,close)=>{
     $$('[data-k]',o).forEach(b=>b.onclick=async()=>{const r=await addMark(s.id,b.dataset.k);if(r>0){floatPts(b,(MKK[b.dataset.k].v>0?'+':'')+MKK[b.dataset.k].v,MKK[b.dataset.k].v<0);toast(`${MKK[b.dataset.k].e} ${MKK[b.dataset.k].t} — ${s.name.split(' ')[0]}`)}if(onMark){close();onMark(b.dataset.k)}});
     $('[data-att]',o).onclick=async()=>{const d=today(),id=d+'_'+s.id;const r=S.attendance.find(a=>a.id===id);await save('attendance',{...(r||{id,date:d,studentId:s.id,classId:s.classId,part:0}),status:'present'});toast(`سُجّل ${s.name.split(' ')[0]} حاضراً`)};
+    $('[data-mkadd]',o).onclick=()=>{close();mkxForm(null,()=>quickMark(s,onMark))};$('#mkman',o).onclick=()=>{close();mkxManage(()=>quickMark(s,onMark))};
     $('#again',o).onclick=()=>{close();scanStudent(quickMark)};o.addEventListener('click',e=>{if(e.target.closest('[data-close]')||e.target===o)setTimeout(route,0)})});
 }
 
@@ -4089,6 +4090,61 @@ PAGES.space={title:'مساحة المعلم',render(v){
    ${groups.filter(g=>g.items.length&&g.t).map(g=>`<div class="glass card sp-sec"><h3>${g.t}</h3><div class="sp-grid">${g.items.map(tile).join('')}</div></div>`).join('')}`;
   $$('[data-f]',v).forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();let fv=navFavs();const r=b.dataset.f;fv=fv.includes(r)?fv.filter(x=>x!==r):[...fv,r];LS.setItem('eksir-navfav',JSON.stringify(fv));route()});
 }};
+
+/* ================= رموز المتابعة المخصّصة (يضيفها المعلم) ================= */
+const MKX_GLY={
+ eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="#fff"/><circle cx="12" cy="12" r="3.3" fill="currentColor"/><path d="M15.5 3l2.2 2.2M19 7.5l2.2-.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
+ run:'<circle cx="14.5" cy="4.6" r="2.1" fill="#fff"/><path d="M8 9.5l3.5-1.8 3 1.6 1.4 3 2.6.6M11.5 7.7L10 13l3.3 2.6-1.3 4.9M10 13l-2.8 3.4-3 .2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+ phone:'<rect x="7" y="2.8" width="10" height="18.4" rx="2.2" fill="#fff"/><circle cx="12" cy="18.2" r="1.1" fill="currentColor"/><path d="M10.5 5.2h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>',
+ clock:'<circle cx="12" cy="12" r="8" fill="#fff"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ food:'<path d="M5 11h14a7 7 0 01-14 0z" fill="#fff"/><path d="M9 4c-.8 1 .8 2 0 3M12 4c-.8 1 .8 2 0 3M15 4c-.8 1 .8 2 0 3M4 20h16" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/>',
+ door:'<path d="M6 3.5h9v17H6z" fill="#fff"/><circle cx="12.5" cy="12" r="1" fill="currentColor"/><path d="M17 12h4.5M19.5 9.5L22 12l-2.5 2.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+ noise:'<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#fff"/><path d="M15 9a4 4 0 010 6M17.5 6.5a7.5 7.5 0 010 11" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
+ thumb:'<path d="M7.5 10.5h-3v9h3zM9 19.5h7.6c.9 0 1.6-.6 1.8-1.4l1.4-5.6c.3-1.1-.6-2-1.6-2H14l.7-3.4c.2-1.1-.6-2.1-1.7-2.1L9 10.3z" fill="#fff"/>',
+ bolt:'<path d="M13.5 2.5L5.5 13.5h5.5l-1.5 8 8-11h-5.5z" fill="#fff"/>',
+ flask:'<path d="M9.5 3.5h5M10.5 3.5v5.5L5.2 18.2c-.6 1.1.2 2.3 1.4 2.3h10.8c1.2 0 2-1.2 1.4-2.3L13.5 9V3.5" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 15h8" stroke="currentColor" stroke-width="1.6"/>',
+ pencil:'<path d="M15.5 4.5l4 4L9 19H5v-4z" fill="#fff"/><path d="M13.5 6.5l4 4" stroke="currentColor" stroke-width="1.5"/>',
+ smile:'<circle cx="12" cy="12" r="8" fill="#fff"/><circle cx="9.3" cy="10.3" r="1.1" fill="currentColor"/><circle cx="14.7" cy="10.3" r="1.1" fill="currentColor"/><path d="M8.8 13.8a3.8 3.8 0 006.4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+ sad:'<circle cx="12" cy="12" r="8" fill="#fff"/><circle cx="9.3" cy="10.3" r="1.1" fill="currentColor"/><circle cx="14.7" cy="10.3" r="1.1" fill="currentColor"/><path d="M8.8 16a3.8 3.8 0 016.4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+ hand:'<path d="M8 12V6.5a1.3 1.3 0 012.6 0V11V4.8a1.3 1.3 0 012.6 0V11V5.8a1.3 1.3 0 012.6 0V12V8.5a1.3 1.3 0 012.6 0v5.8c0 3.6-2.6 6.2-6 6.2h-.6c-2.1 0-3.6-1-4.7-2.6L5 14.3a1.4 1.4 0 012.2-1.6z" fill="#fff"/>',
+ x:'<path d="M7 7l10 10M17 7L7 17" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>',
+ star:'<path d="M12 4.2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.6l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z" fill="#fff"/>',
+ check:'<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
+ heart:'<path d="M12 19.5s-7-4.3-7-9.4A3.9 3.9 0 0112 7.8a3.9 3.9 0 017 2.3c0 5.1-7 9.4-7 9.4z" fill="#fff"/>'};
+const MKX_COL=['#ef4444','#f97316','#fbbf24','#22c55e','#14b8a6','#0ea5e9','#3b82f6','#6366f1','#8b5cf6','#ec4899','#64748b','#a16207'];
+const MKX_SEED=[{k:'x_turn',t:'الالتفات المتكرر',v:-1,c:'#f97316',g:'eye'},{k:'x_move',t:'كثرة الحركة',v:-1,c:'#ef4444',g:'run'}];
+const mkxGly=(g,c)=>(MKX_GLY[g]||MKX_GLY.star).replace(/currentColor/g,c);
+function mkxList(){return (S.profile&&S.profile.mkx)||[]}
+function mkxApply(){for(let i=MK.length-1;i>=0;i--)if(MK[i].x){delete MKK[MK[i].k];delete MK_G[MK[i].k];MK.splice(i,1)}
+  for(const m of mkxList()){const e={k:m.k,t:m.t,e:m.v<0?'⚠️':'⭐',v:+m.v,c:m.c,x:true};MK.push(e);MKK[m.k]=e;MK_G[m.k]=[m.c,mkxGly(m.g,m.c)]}}
+async function mkxSave(list){S.profile.mkx=list;await setMeta('profile',S.profile);mkxApply()}
+async function mkxSeed(){if(S.profile.mkxSeeded)return;S.profile.mkxSeeded=1;const l=mkxList().slice();for(const m of MKX_SEED)if(!l.some(x=>x.k===m.k))l.push(m);await mkxSave(l)}
+{const _la=loadAll;loadAll=async function(){await _la();mkxApply();if(S.profile&&S.profile.teacher)try{await mkxSeed()}catch(e){}}}
+function mkxForm(m,after){const isNew=!m;m=m?{...m}:{k:'x_'+uid(),t:'',v:-1,c:MKX_COL[0],g:'eye'};
+  const prev=()=>`<span class="mki" style="--mc:${m.c};width:56px;height:56px"><svg viewBox="0 0 24 24" width="35" height="35">${mkxGly(m.g,m.c)}</svg></span>`;
+  modal(`<h2>${isNew?'＋ رمز جديد':'تعديل الرمز'}</h2>
+   <div style="display:flex;gap:14px;align-items:center;margin:6px 0 12px"><div id="xp">${prev()}</div><div class="field" style="flex:1;margin:0"><label>اسم الرمز</label><input class="input" id="xt" maxlength="30" placeholder="مثال: الالتفات المتكرر" value="${esc(m.t)}"></div></div>
+   <div class="field"><label>النقاط</label><div class="seg" id="xv">${[-3,-2,-1,1,2,3].map(v=>`<button type="button" data-p="${v}" class="${+m.v===v?'on':''}" style="font-size:15px;padding:7px 14px">${v>0?'+':'−'}${fmtNum(Math.abs(v))}</button>`).join('')}</div></div>
+   <div class="field"><label>اللون</label><div style="display:flex;flex-wrap:wrap;gap:8px" id="xc">${MKX_COL.map(c=>`<button type="button" data-c="${c}" style="width:34px;height:34px;border-radius:50%;border:3px solid ${c===m.c?'var(--text)':'transparent'};background:${c};cursor:pointer"></button>`).join('')}</div></div>
+   <div class="field"><label>الشكل</label><div style="display:flex;flex-wrap:wrap;gap:8px" id="xg"></div></div>
+   <div class="actions"><button class="btn btn-primary" id="xs">حفظ</button>${isNew?'':'<button class="btn btn-danger" id="xd">حذف الرمز</button>'}<button class="btn btn-ghost" data-close>إلغاء</button></div>`,(o,close)=>{
+    const drawG=()=>{$('#xg',o).innerHTML=Object.keys(MKX_GLY).map(g=>`<button type="button" data-g="${g}" style="border:3px solid ${g===m.g?'var(--text)':'transparent'};border-radius:50%;padding:0;background:none;cursor:pointer"><span class="mki" style="--mc:${m.c};width:40px;height:40px"><svg viewBox="0 0 24 24" width="25" height="25">${mkxGly(g,m.c)}</svg></span></button>`).join('');$('#xp',o).innerHTML=prev()};drawG();
+    $('#xv',o).onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;m.v=+b.dataset.p;$$('#xv button',o).forEach(x=>x.classList.toggle('on',x===b))};
+    $('#xc',o).onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;m.c=b.dataset.c;$$('#xc button',o).forEach(x=>x.style.borderColor=x===b?'var(--text)':'transparent');drawG()};
+    $('#xg',o).onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;m.g=b.dataset.g;drawG()};
+    $('#xs',o).onclick=async()=>{m.t=$('#xt',o).value.trim();if(!m.t){toast('اكتب اسم الرمز','bad');$('#xt',o).focus();return}
+      const l=mkxList().filter(x=>x.k!==m.k);l.push({k:m.k,t:m.t,v:m.v,c:m.c,g:m.g});if(!isNew){const i=mkxList().findIndex(x=>x.k===m.k);l.splice(i,0,l.pop())}
+      await mkxSave(l);toast(isNew?`أُضيف «${m.t}» لقائمة الرموز`:'حُفظ الرمز');close();after&&after()};
+    const d=$('#xd',o);if(d)d.onclick=async()=>{const n=S.marks.filter(x=>x.k===m.k);
+      if(!await confirmBox('حذف الرمز',`حذف «${esc(m.t)}» من القائمة${n.length?` مع ${fmtNum(n.length)} تسجيل للطلاب`:''}؟ لا يمكن التراجع.`))return;
+      for(const x of n)await remove('marks',x.id);await mkxSave(mkxList().filter(x=>x.k!==m.k));toast('حُذف الرمز');close();after&&after()};
+  })}
+function mkxManage(after){const draw=o=>{const l=mkxList();$('#xl',o).innerHTML=l.length?l.map(m=>`<button class="mkrow" data-e="${m.k}">${mkIco(m.k,40)}<span class="mk-l">${esc(m.t)}</span><b class="mk-v ${m.v<0?'neg':''}">${m.v>0?'+':''}${fmtNum(m.v)}</b></button>`).join(''):'<div class="muted">لا توجد رموز مضافة بعد.</div>'};
+  modal(`<h2>رموزي المضافة</h2><div class="muted" style="font-size:13px">اضغط الرمز لتعديله أو حذفه. الرموز الأساسية ثابتة.</div><div class="mk-list" id="xl"></div>
+   <div class="actions"><button class="btn btn-primary" id="xn">＋ رمز جديد</button><button class="btn btn-ghost" data-close>إغلاق</button></div>`,(o,close)=>{draw(o);
+    $('#xn',o).onclick=()=>{close();mkxForm(null,()=>mkxManage(after))};
+    $('#xl',o).onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;close();mkxForm(mkxList().find(x=>x.k===b.dataset.e),()=>mkxManage(after))};
+    o.addEventListener('click',e=>{if(e.target.closest('[data-close]'))after&&after()})})}
 
 /* ================= بدء فصل دراسي أو عام دراسي جديد ================= */
 function newTermModal(){
