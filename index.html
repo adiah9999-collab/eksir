@@ -4129,12 +4129,13 @@ const MKX_GLY={
 const MKX_COL=['#ef4444','#f97316','#fbbf24','#22c55e','#14b8a6','#0ea5e9','#3b82f6','#6366f1','#8b5cf6','#ec4899','#64748b','#a16207'];
 const MKX_SEED=[{k:'x_turn',t:'الالتفات المتكرر',v:-1,c:'#f97316',g:'eye'},{k:'x_move',t:'كثرة الحركة',v:-1,c:'#ef4444',g:'run'}];
 const MKX_SEED2=[{k:'x_research',t:'مشروع بحث',v:5,c:'#6366f1',g:'research'}];
+const MKX_SEED3=[{k:'x_phone',t:'إحضار الجوال',v:-3,c:'#ef4444',g:'phone'}];
 const mkxGly=(g,c)=>(MKX_GLY[g]||MKX_GLY.star).replace(/currentColor/g,c);
 function mkxList(){return (S.profile&&S.profile.mkx)||[]}
 function mkxApply(){for(let i=MK.length-1;i>=0;i--)if(MK[i].x){delete MKK[MK[i].k];delete MK_G[MK[i].k];MK.splice(i,1)}
   for(const m of mkxList()){const e={k:m.k,t:m.t,e:m.v<0?'⚠️':'⭐',v:+m.v,c:m.c,x:true};MK.push(e);MKK[m.k]=e;MK_G[m.k]=[m.c,mkxGly(m.g,m.c)]}}
 async function mkxSave(list){S.profile.mkx=list;await setMeta('profile',S.profile);mkxApply()}
-async function mkxSeed(){const v=S.profile.mkxSeeded||0;if(v>=3)return;const l=mkxList().map(x=>x.k==='x_research'&&x.g==='flask'?{...x,g:'research'}:x);const add=v<1?MKX_SEED:[];for(const m of add.concat(v<2?MKX_SEED2:[]))if(!l.some(x=>x.k===m.k))l.push(m);S.profile.mkxSeeded=3;await mkxSave(l)}
+async function mkxSeed(){const v=S.profile.mkxSeeded||0;if(v>=4)return;const l=mkxList().map(x=>x.k==='x_research'&&x.g==='flask'?{...x,g:'research'}:x);const add=(v<1?MKX_SEED:[]).concat(v<2?MKX_SEED2:[],v<4?MKX_SEED3:[]);for(const m of add)if(!l.some(x=>x.k===m.k))l.push(m);S.profile.mkxSeeded=4;await mkxSave(l)}
 {const _la=loadAll;loadAll=async function(){await _la();mkxApply();if(S.profile&&S.profile.teacher)try{await mkxSeed()}catch(e){}}}
 function mkxForm(m,after){const isNew=!m;m=m?{...m}:{k:'x_'+uid(),t:'',v:-1,c:MKX_COL[0],g:'eye'};
   const prev=()=>`<span class="mki" style="--mc:${m.c};width:56px;height:56px"><svg viewBox="0 0 24 24" width="35" height="35">${mkxGly(m.g,m.c)}</svg></span>`;
