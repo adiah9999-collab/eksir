@@ -4088,7 +4088,7 @@ function certModal(s){const opts=['التميز في مادة الكيمياء',
    <div class="actions"><button class="btn btn-primary" id="go">🖨️ طباعة</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`,(o,close)=>{
     $('#cr',o).onchange=()=>{$('#cof',o).style.display=$('#cr',o).value?'none':''};
     $('#go',o).onclick=()=>{const r=$('#cr',o).value||$('#co',o).value.trim()||'التميز';close();printCertificate(s,'تقدير','🏅',`تقديراً لـ${r} في مادة الكيمياء`);
-      if($('#cev',o).checked)evEdit({type:'cert',title:`شهادة تقدير للطالب ${s.name} — ${r}`,classId:s.classId})}})}
+      if($('#cev',o).checked)evEdit({type:'cert',el:'env',ind:[3,0],title:`شهادة تقدير للطالب ${s.name} — ${r}`,classId:s.classId,goal:`تحفيز الطلاب وتعزيز السلوك الإيجابي بتكريم الطالب ${s.name} تقديراً لـ${r}.`,steps:'رصد أداء الطالب في المتابعة اليومية ← اختيار المتميز ← طباعة شهادة التقدير وتسليمها أمام زملائه.'})}})}
 function moveStudent(s){const others=S.classes.filter(c=>c.id!==s.classId);if(!others.length)return toast('لا يوجد فصل آخر','bad');
   modal(`<h2>🔀 نقل الطالب</h2><div class="muted" style="margin-bottom:8px">${esc(s.name)} — من ${esc(Stats.className(s.classId))}</div><div class="field"><label>إلى الفصل</label><select class="input" id="tc">${others.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
    <div class="muted" style="font-size:12px">تبقى نقاطه وحضوره السابق محفوظة في ملفه.</div><div class="actions"><button class="btn btn-primary" id="go">نقل</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`,(o,close)=>{
