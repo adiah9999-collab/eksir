@@ -4107,6 +4107,8 @@ PAGES.space={title:'مساحة المعلم',render(v){
 
 /* ================= رموز المتابعة المخصّصة (يضيفها المعلم) ================= */
 const MKX_GLY={
+ nohw:'<path d="M3.5 6.2c3-1.2 5.8-1 8.5.8v12c-2.7-1.8-5.5-2-8.5-.8zM20.5 6.2c-3-1.2-5.8-1-8.5.8v12c2.7-1.8 5.5-2 8.5-.8z" fill="#fff"/><path d="M14.3 9.8l4 4M18.3 9.8l-4 4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
+ nopart:'<path d="M8 12V6.5a1.3 1.3 0 012.6 0V11V4.8a1.3 1.3 0 012.6 0V11V5.8a1.3 1.3 0 012.6 0V12V8.5a1.3 1.3 0 012.6 0v5.8c0 3.6-2.6 6.2-6 6.2h-.6c-2.1 0-3.6-1-4.7-2.6L5 14.3a1.4 1.4 0 012.2-1.6z" fill="#fff"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/><path d="M4 4l16 16" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
  research:'<circle cx="10" cy="10" r="7.6" fill="#fff"/><path d="M15.6 15.6l5.6 5.6" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path d="M10 5.6l3.8 2.2v4.4L10 14.4l-3.8-2.2V7.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="10" cy="10" r="1.9" fill="none" stroke="currentColor" stroke-width="1.3"/>',
  eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="#fff"/><circle cx="12" cy="12" r="3.3" fill="currentColor"/><path d="M15.5 3l2.2 2.2M19 7.5l2.2-.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
  run:'<circle cx="14.5" cy="4.6" r="2.1" fill="#fff"/><path d="M8 9.5l3.5-1.8 3 1.6 1.4 3 2.6.6M11.5 7.7L10 13l3.3 2.6-1.3 4.9M10 13l-2.8 3.4-3 .2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -4130,12 +4132,13 @@ const MKX_COL=['#ef4444','#f97316','#fbbf24','#22c55e','#14b8a6','#0ea5e9','#3b8
 const MKX_SEED=[{k:'x_turn',t:'الالتفات المتكرر',v:-1,c:'#f97316',g:'eye'},{k:'x_move',t:'كثرة الحركة',v:-1,c:'#ef4444',g:'run'}];
 const MKX_SEED2=[{k:'x_research',t:'مشروع بحث',v:5,c:'#6366f1',g:'research'}];
 const MKX_SEED3=[{k:'x_phone',t:'إحضار الجوال',v:-3,c:'#ef4444',g:'phone'}];
+const MKX_SEED4=[{k:'x_nohw',t:'عدم إحضار الواجب',v:-1,c:'#f59e0b',g:'nohw'},{k:'x_nopart',t:'عدم المشاركة',v:-1,c:'#64748b',g:'nopart'}];
 const mkxGly=(g,c)=>(MKX_GLY[g]||MKX_GLY.star).replace(/currentColor/g,c);
 function mkxList(){return (S.profile&&S.profile.mkx)||[]}
 function mkxApply(){for(let i=MK.length-1;i>=0;i--)if(MK[i].x){delete MKK[MK[i].k];delete MK_G[MK[i].k];MK.splice(i,1)}
   for(const m of mkxList()){const e={k:m.k,t:m.t,e:m.v<0?'⚠️':'⭐',v:+m.v,c:m.c,x:true};MK.push(e);MKK[m.k]=e;MK_G[m.k]=[m.c,mkxGly(m.g,m.c)]}}
 async function mkxSave(list){S.profile.mkx=list;await setMeta('profile',S.profile);mkxApply()}
-async function mkxSeed(){const v=S.profile.mkxSeeded||0;if(v>=4)return;const l=mkxList().map(x=>x.k==='x_research'&&x.g==='flask'?{...x,g:'research'}:x);const add=(v<1?MKX_SEED:[]).concat(v<2?MKX_SEED2:[],v<4?MKX_SEED3:[]);for(const m of add)if(!l.some(x=>x.k===m.k))l.push(m);S.profile.mkxSeeded=4;await mkxSave(l)}
+async function mkxSeed(){const v=S.profile.mkxSeeded||0;if(v>=5)return;const l=mkxList().map(x=>x.k==='x_research'&&x.g==='flask'?{...x,g:'research'}:x);const add=(v<1?MKX_SEED:[]).concat(v<2?MKX_SEED2:[],v<4?MKX_SEED3:[],v<5?MKX_SEED4:[]);for(const m of add)if(!l.some(x=>x.k===m.k))l.push(m);S.profile.mkxSeeded=5;await mkxSave(l)}
 {const _la=loadAll;loadAll=async function(){await _la();mkxApply();if(S.profile&&S.profile.teacher)try{await mkxSeed()}catch(e){}}}
 function mkxForm(m,after){const isNew=!m;m=m?{...m}:{k:'x_'+uid(),t:'',v:-1,c:MKX_COL[0],g:'eye'};
   const prev=()=>`<span class="mki" style="--mc:${m.c};width:56px;height:56px"><svg viewBox="0 0 24 24" width="35" height="35">${mkxGly(m.g,m.c)}</svg></span>`;
