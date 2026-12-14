@@ -4182,6 +4182,82 @@ function mkxManage(after){const draw=o=>{const l=mkxList();$('#xl',o).innerHTML=
     $('#xl',o).onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;close();mkxForm(mkxList().find(x=>x.k===b.dataset.e),()=>mkxManage(after))};
     o.addEventListener('click',e=>{if(e.target.closest('[data-close]'))after&&after()})})}
 
+/* ================= التنبيهات الذكية ================= */
+/* كلها من بيانات الأداة الحقيقية: الحضور والنقاط والدرجات والخطط. لا أرقام وهمية. */
+const AL_SNZ='eksir-alsnooze';
+function alSnoozed(){try{const o=JSON.parse(LS.getItem(AL_SNZ)||'{}');const t=today();let ch=false;for(const k in o)if(o[k]<t){delete o[k];ch=true}if(ch)LS.setItem(AL_SNZ,JSON.stringify(o));return o}catch(e){return{}}}
+function alSnooze(key,days=7){const o=alSnoozed();const d=parseD(today());d.setDate(d.getDate()+days);o[key]=ymd(d);LS.setItem(AL_SNZ,JSON.stringify(o))}
+function smartAlerts(cid){const t=today();const ago=n=>{const x=parseD(t);x.setDate(x.getDate()-n);return ymd(x)};const d14=ago(14),d7=ago(7),ws=sundayStr(t);
+  const snz=alSnoozed();const out=[];
+  const studs=cid?Stats.studentsOf(cid):S.students.filter(s=>S.classes.some(c=>c.id===s.classId));
+  /* أفضل طالب في كل فصل هذا الأسبوع (للتنبيه الإيجابي) */
+  const best={};S.classes.forEach(c=>{let b=null;Stats.studentsOf(c.id).forEach(s=>{const p=Track.pts(Track.of(s.id,m=>m.date>=ws&&m.date<=t));if(p>=6&&(!b||p>b.p))b={id:s.id,p}});if(b)best[c.id]=b});
+  /* فصول فيها نقاط إيجابية لنصف الطلاب على الأقل خلال أسبوعين */
+  const activeCls=new Set(S.classes.filter(c=>{const st=Stats.studentsOf(c.id);if(st.length<4)return false;const got=new Set(S.marks.filter(m=>m.classId===c.id&&m.date>=d14&&(MKK[m.k]?.v??m.v??0)>0).map(m=>m.studentId));return got.size>=st.length/2}).map(c=>c.id));
+  studs.forEach(s=>{const it=[];const add=(k,lv,txt)=>{if(!snz[k+'|'+s.id])it.push({k,lv,t:txt})};
+    /* الحضور */
+    const att=S.attendance.filter(a=>a.studentId===s.id).sort((a,b)=>b.date.localeCompare(a.date));
+    const last3=att.slice(0,3);
+    if(last3.length===3&&last3.every(a=>a.status==='absent')&&last3[0].date>=d7)add('streak','bad',`غاب آخر ${fmtNum(3)} حصص متتالية`);
+    else{const n=att.filter(a=>a.date>=d14&&a.status==='absent').length;if(n>=3)add('abs','bad',`غاب ${fmtNum(n)} مرات خلال أسبوعين`)}
+    const late=att.filter(a=>a.date>=d14&&a.status==='late').length;if(late>=3)add('late','warn',`تأخر ${fmtNum(late)} مرات خلال أسبوعين`);
+    /* النقاط والسلوك */
+    const mk=Track.of(s.id);const v=m=>MKK[m.k]?.v??m.v??0;
+    const now7=mk.filter(m=>m.date>d7&&m.date<=t),prev7=mk.filter(m=>m.date>ago(14)&&m.date<=d7);
+    const pN=Track.pts(now7),pP=Track.pts(prev7);
+    if(prev7.length&&pP-pN>=3)add('drop','warn',`نقاطه نازلة: ${fmtNum(pN)} هالأسبوع مقابل ${fmtNum(pP)} الأسبوع اللي قبله`);
+    const neg=mk.filter(m=>m.date>=d14&&v(m)<0);const byK={};neg.forEach(m=>byK[m.k]=(byK[m.k]||0)+1);
+    Object.entries(byK).filter(([k,n])=>n>=(MKK[k]&&v({k})<=-3?2:3)).forEach(([k,n])=>add('rep-'+k,v({k})<=-2?'bad':'warn',`تكرر «${MKK[k]?.t||k}» ${fmtNum(n)} مرات خلال أسبوعين`));
+    const negW=now7.filter(m=>v(m)<0).length;if(negW>=3&&!Object.keys(byK).some(k=>byK[k]>=3))add('negw','warn',`${fmtNum(negW)} ملاحظات سلبية خلال أسبوع`);
+    const presentDays=att.filter(a=>a.date>=d14&&a.status!=='absent').length;
+    if(activeCls.has(s.classId)&&presentDays>=3&&!mk.some(m=>m.date>=d14&&v(m)>0))add('silent','info','ما سُجّلت له أي نقطة إيجابية خلال أسبوعين (طالب صامت؟)');
+    /* الدرجات */
+    const sc=S.scores.filter(x=>x.studentId===s.id).map(x=>({a:S.assessments.find(y=>y.id===x.assessmentId),p:Stats.scorePct(x)})).filter(x=>x.a&&x.p!=null&&!x.a.periodOut).sort((a,b)=>(b.a.date||'').localeCompare(a.a.date||''));
+    if(sc.length>=3){const prev=sc.slice(1).reduce((a,x)=>a+x.p,0)/(sc.length-1);if(prev-sc[0].p>=20)add('sdrop','warn',`تراجع في «${sc[0].a.title}»: ${fmtPct(sc[0].p)} وكان متوسطه ${fmtPct(prev)}`)}
+    /* خطة علاجية */
+    const hasPlan=S.plans.some(p=>p.studentId===s.id&&p.status==='active');let cand=false;
+    if(!hasPlan&&typeof planReasons==='function'){const r=planReasons(s);if(r.length){cand=true;add('plan','bad','مرشح لخطة علاجية: '+r.slice(0,2).join('، '))}}
+    /* تنبيه إيجابي */
+    if(best[s.classId]&&best[s.classId].id===s.id)add('star','good',`الأعلى نقاطاً في فصله هالأسبوع (${fmtNum(best[s.classId].p)} نقطة) ويستحق شهادة شكر`);
+    if(it.length){const w={bad:3,warn:2,info:1,good:0};out.push({s,it,cand,score:it.reduce((a,x)=>a+w[x.lv],0)})}});
+  return out.sort((a,b)=>b.score-a.score||a.s.name.localeCompare(b.s.name,'ar'))}
+function alRow(x){const lvTxt={bad:'مهم',warn:'انتبه',info:'ملاحظة',good:'متميز'};const top=x.it.some(i=>i.lv==='bad')?'bad':x.it.some(i=>i.lv==='warn')?'warn':x.it.some(i=>i.lv==='info')?'info':'good';
+  return `<div class="al-row al-${top}" data-al="${x.s.id}"><div class="al-h"><a href="#/student/${x.s.id}" class="al-n">${esc(x.s.name)}</a><span class="muted" style="font-size:12px">${esc(Stats.className(x.s.classId))}</span></div>
+   <div class="al-its">${x.it.map(i=>`<div class="al-it"><span class="pill ${i.lv}" style="font-size:10px">${lvTxt[i.lv]}</span><span>${esc(i.t)}</span><button class="al-x" data-snz="${i.k}|${x.s.id}" title="إخفاء أسبوعاً">✕</button></div>`).join('')}</div>
+   <div class="al-act"><a class="btn btn-ghost btn-sm" href="#/student/${x.s.id}">ملف الطالب</a>${x.cand?`<button class="btn btn-ghost btn-sm" data-alplan="${x.s.id}">🩺 إنشاء خطة علاجية</button>`:''}${x.it.some(i=>i.k==='star')?`<button class="btn btn-ghost btn-sm" data-alcert="${x.s.id}">🏅 شهادة شكر</button>`:''}</div></div>`}
+function smartAlertsCard(lim=3){const all=smartAlerts();if(!all.length)return S.students.length?`<div class="glass card" style="margin-bottom:16px" id="alCard"><h3>🔔 تنبيهات ذكية <span class="pill good">لا شيء يقلق 🎉</span></h3><div class="muted">ما فيه طالب يحتاج انتباه حسب الحضور والنقاط والدرجات.</div></div>`:'';
+  const nb=all.filter(x=>x.it.some(i=>i.lv==='bad')).length;
+  return `<div class="glass card" style="margin-bottom:16px" id="alCard"><h3>🔔 تنبيهات ذكية <span class="pill ${nb?'bad':'warn'}">${fmtNum(all.length)} طالب</span><a href="#/alerts" class="btn btn-ghost btn-sm" style="margin-inline-start:auto">عرض الكل</a></h3>
+   <div class="al-list">${all.slice(0,lim).map(alRow).join('')}</div>${all.length>lim?`<a href="#/alerts" class="muted" style="display:block;margin-top:8px;font-size:13px">و${fmtNum(all.length-lim)} طلاب آخرين ←</a>`:''}</div>`}
+function wireAlerts(v,redraw){
+  $$('[data-snz]',v).forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();alSnooze(b.dataset.snz);toast('أُخفي التنبيه لمدة أسبوع');redraw()});
+  $$('[data-alplan]',v).forEach(b=>b.onclick=async()=>{const s=S.students.find(x=>x.id===b.dataset.alplan);if(!s)return;await createPlan(s)});
+  $$('[data-alcert]',v).forEach(b=>b.onclick=()=>{const s=S.students.find(x=>x.id===b.dataset.alcert);if(!s)return;if(typeof certModal==='function')certModal(s);else nav('#/student/'+s.id)})}
+PAGES.alerts={title:'التنبيهات الذكية',render(v){let cf='';
+  const draw=()=>{const all=smartAlerts(cf||undefined);const cnt=k=>all.filter(x=>x.it.some(i=>i.lv===k)).length;
+    v.innerHTML=`<div class="page-head"><div><h1>🔔 التنبيهات الذكية</h1><div class="muted">تُحسب كل مرة من بيانات الحضور والنقاط والدرجات خلال آخر أسبوعين. اضغط ✕ لإخفاء تنبيه أسبوعاً.</div></div></div>
+     <div class="toolbar" style="gap:6px;flex-wrap:wrap;margin-bottom:12px"><button class="btn btn-sm ${cf?'btn-ghost':''}" data-cf="">كل الفصول</button>${S.classes.map(c=>`<button class="btn btn-sm ${cf===c.id?'':'btn-ghost'}" data-cf="${c.id}">${esc(c.name)}</button>`).join('')}</div>
+     <div class="muted" style="margin-bottom:10px">${fmtNum(all.length)} طالب · مهم ${fmtNum(cnt('bad'))} · انتبه ${fmtNum(cnt('warn'))} · متميز ${fmtNum(cnt('good'))}</div>
+     ${all.length?`<div class="al-list">${all.map(alRow).join('')}</div>`:emptyState('students','ما فيه تنبيهات','كل الطلاب وضعهم طبيعي حسب البيانات المسجلة.')}
+     ${LS.getItem(AL_SNZ)&&LS.getItem(AL_SNZ)!=='{}'?`<button class="btn btn-ghost btn-sm" id="alUn" style="margin-top:12px">إظهار التنبيهات المخفية</button>`:''}`;
+    $$('[data-cf]',v).forEach(b=>b.onclick=()=>{cf=b.dataset.cf;draw()});const u=$('#alUn',v);if(u)u.onclick=()=>{LS.removeItem(AL_SNZ);draw()};wireAlerts(v,draw)};draw()}};
+/* إشعار مرة يومياً عند الفتح */
+function alertsNotify(){try{const k='eksir-aln-'+today();if(LS.getItem(k))return;const all=smartAlerts();if(!all.length)return;LS.setItem(k,'1');const nb=all.filter(x=>x.it.some(i=>i.lv==='bad')).length;
+  setTimeout(()=>toast(`🔔 عندك تنبيهات عن ${fmtNum(all.length)} طالب${nb?` (${fmtNum(nb)} مهم)`:''}`,nb?'bad':'good'),1200)}catch(e){}}
+(function(){const st=document.createElement('style');st.textContent=`.al-list{display:flex;flex-direction:column;gap:8px}
+.al-row{border:1px solid var(--line);border-inline-start:4px solid var(--info,#0ea5e9);border-radius:12px;padding:10px 12px;background:var(--card2,transparent)}
+.al-row.al-bad{border-inline-start-color:var(--bad)}.al-row.al-warn{border-inline-start-color:var(--warn)}.al-row.al-good{border-inline-start-color:var(--good)}
+.al-h{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}.al-n{font-weight:700;color:inherit;text-decoration:none;font-size:15px}
+.al-it{display:flex;align-items:center;gap:8px;font-size:13px;padding:2px 0}.al-it>span:nth-child(2){flex:1}
+.al-x{border:0;background:transparent;color:var(--text3);cursor:pointer;font-size:12px;padding:2px 6px;border-radius:6px}.al-x:hover{background:var(--line)}
+.al-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}`;document.head.append(st)})();
+/* ربط بالصفحة الرئيسية + مساحة المعلم + إشعار الدخول */
+(function(){const H=PAGES.home.render;PAGES.home.render=function(v){H.call(this,v);if(!S.classes.length)return;const tc=$('#tasksCard',v)||$('.cls-grid',v);if(!tc)return;
+    const box=document.createElement('div');box.innerHTML=smartAlertsCard();const card=box.firstElementChild;if(!card)return;
+    if(tc.id==='tasksCard')tc.after(card);else tc.before(card);const redraw=()=>{const n=document.createElement('div');n.innerHTML=smartAlertsCard();const c2=n.firstElementChild;const old=$('#alCard',v);if(old&&c2){old.replaceWith(c2);wireAlerts(c2,redraw)}};wireAlerts(card,redraw)};
+  try{const i=NAV.findIndex(n=>n.sec==='الطلاب');if(i>=0&&!NAV.some(n=>n.r==='alerts'))NAV.splice(i+1,0,{r:'alerts',t:'التنبيهات الذكية',i:'alert'});if(typeof SPACE_SUB!=='undefined')SPACE_SUB.alerts='طلاب يحتاجون انتباهك اليوم'}catch(e){}
+  const E=enter;enter=async function(){await E.apply(this,arguments);alertsNotify()}})();
+
 /* ================= بدء فصل دراسي أو عام دراسي جديد ================= */
 function newTermModal(){
   const cnt=k=>fmtNum((S[k]||[]).length);
