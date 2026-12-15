@@ -3328,14 +3328,19 @@ const TT_DAYS=['الأحد','الاثنين','الثلاثاء','الأربعا�
 /* أنظمة الدوام: شتوي، صيفي، رمضان (الأوقات قابلة للتعديل لكل نظام) */
 const TT_SYS={
  winter:{n:'الشتوي',e:'❄️',note:'الشتوي: الأولى ٧:٤٥ والثالثة ٩:٣٥ (بعد الفسحة).',
-  times:[['07:45','08:30'],['08:30','09:15'],['09:35','10:20'],['10:20','11:05'],['11:05','11:50'],['11:50','12:35'],['12:35','13:20']],
+  times:[['07:45','08:30'],['08:30','09:15'],['09:35','10:20'],['10:20','11:05'],['11:05','11:50'],['11:50','12:35']],
   breaks:[{after:1,t:'الفسحة',from:'09:15',to:'09:35'}]},
  summer:{n:'الصيفي',e:'☀️',note:'الصيفي: الأولى ٦:٤٥ والرابعة ٩:٢٥ (بعد الفسحة).',
-  times:[['06:45','07:30'],['07:30','08:15'],['08:15','09:00'],['09:25','10:10'],['10:10','10:55'],['10:55','11:40'],['11:40','12:25']],
+  times:[['06:45','07:30'],['07:30','08:15'],['08:15','09:00'],['09:25','10:10'],['10:10','10:55'],['10:55','11:40']],
   breaks:[{after:2,t:'الفسحة',from:'09:00',to:'09:25'}]},
  ramadan:{n:'رمضان',e:'🌙',note:'رمضان ١٤٤٧هـ: الأولى ١٠:٠٠ والخروج ١:٤٠.',
   times:[['10:00','10:35'],['10:35','11:10'],['11:10','11:45'],['11:45','12:20'],['12:35','13:10'],['13:10','13:40']],
   breaks:[{after:3,t:'الصلاة',from:'12:20',to:'12:35'},{after:5,t:'الخروج',from:'13:40',to:''}]}};
+/* حذف الحصة السابعة من الشتوي والصيفي (طلب المعلم ١٥ ديسمبر) */
+async function ttDrop7(){const t=S.profile&&S.profile.tt;if(!S.profile||S.profile.ttNo7)return;S.profile.ttNo7=1;
+  if(t){['winter','summer'].forEach(k=>{const u=t.systems&&t.systems[k];if(u&&u.times&&u.times.length>6)u.times=u.times.slice(0,6)});if(t.slots)Object.keys(t.slots).forEach(x=>{if(/-6$/.test(x))delete t.slots[x]})}
+  await setMeta('profile',S.profile)}
+{const _la=loadAll;loadAll=async function(){await _la();try{await ttDrop7()}catch(e){}}}
 const ttDefault=k=>JSON.parse(JSON.stringify({times:TT_SYS[k].times,breaks:TT_SYS[k].breaks}));
 const ttCfg=()=>{const t=S.profile.tt||{};const systems={};Object.keys(TT_SYS).forEach(k=>{const u=(t.systems||{})[k];systems[k]=u&&u.times&&u.times.length?{times:u.times,breaks:u.breaks||ttDefault(k).breaks}:ttDefault(k)});
   const sys=TT_SYS[t.sys]?t.sys:'winter';return{sys,systems,slots:t.slots||{},get times(){return this.systems[this.sys].times},get breaks(){return this.systems[this.sys].breaks}}};
