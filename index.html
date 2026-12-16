@@ -4343,6 +4343,94 @@ function alertsNotify(){try{const k='eksir-aln-'+today();if(LS.getItem(k))return
  table.tbl{display:block;overflow-x:auto;max-width:100%}
 }`;document.head.append(st)})();
 
+/* ================= الخطة العلاجية المبسّطة (تعبئة كاملة تلقائية، كلها قابلة للتعديل) ================= */
+function planDraft(s,p){const st=Stats.student(s.id);const c=Track.counts(Track.of(s.id));const reasons=(p&&p.reasons&&p.reasons.length)?p.reasons:planReasons(s);
+  const R=reasons.join(' ');const has=re=>re.test(R);
+  const lowAvg=st.avg!=null&&st.avg<60,abs=st.att.n>=3&&st.att.absentRate>=20,part=has(/المشاركة/),beh=has(/النوم|الإهمال|سلوك/);
+  /* جوانب الضعف من درجاته الفعلية */
+  const low=S.scores.filter(x=>x.studentId===s.id).map(x=>({a:S.assessments.find(y=>y.id===x.assessmentId),p:Stats.scorePct(x)})).filter(x=>x.a&&x.p!=null&&x.p<60&&!x.a.periodOut).sort((a,b)=>a.p-b.p).slice(0,4);
+  let cur='';try{const pl=pacPlan(s.classId);const td=today();const r=pl&&pl.rows.find(x=>x.ws<=td&&x.we>=td);if(r)cur=r.t?.title||''}catch(e){}
+  const weak=[low.length?'تدنٍّ في: '+low.map(x=>`«${x.a.title}» (${fmtPct(x.p)})`).join('، ')+'.':'',
+    cur?`المفاهيم الأساسية في الدرس الحالي «${cur}» والدروس السابقة المرتبطة به.`:'',
+    lowAvg?'المهارات الأساسية: قراءة السؤال وتحليله، والمفاهيم والمصطلحات الكيميائية، وحل المسائل الحسابية خطوة بخطوة.':'',
+    abs?'فاقد تعليمي بسبب الغياب في الدروس التي غاب عنها.':'',
+    part?'ضعف المشاركة والتفاعل داخل الحصة.':'',beh?'الانضباط والانتباه داخل الحصة.':''].filter(Boolean).join('\n')||'يُحدَّد بعد اختبار تشخيصي قصير في الدروس الحالية.';
+  const goals=[lowAvg?`رفع متوسط الطالب من ${fmtPct(st.avg)} إلى ٦٠٪ فأكثر خلال أربعة أسابيع.`:'',
+    low.length?'إتقان المهارات التي تدنّت فيها درجاته وإعادة تقييمها بنجاح.':'',
+    abs?`رفع نسبة الحضور من ${fmtPct(st.att.presentRate)} إلى ٩٠٪ فأكثر وتعويض ما فاته من دروس.`:'',
+    part?'مشاركة الطالب مرتين على الأقل في كل حصة.':'',beh?'الالتزام بقواعد الصف وانخفاض الملاحظات السلبية إلى الصفر.':''].filter(Boolean);
+  if(!goals.length)goals.push('تحسين مستوى الطالب في المهارات المستهدفة إلى ٦٠٪ فأكثر خلال أربعة أسابيع.');
+  const act=[];const A=t=>{if(!act.includes(t))act.push(t)};
+  if(lowAvg||low.length){A('اختبار تشخيصي قصير لتحديد المهارات الضعيفة بدقة');A('إعادة شرح المفاهيم بأسلوب مختلف (نماذج، محاكاة، أمثلة محسوسة)');A('ورقة عمل علاجية مركّزة على المهارات الضعيفة');A('التعلّم بالأقران: تكليف زميل متميز بمساندته')}
+  if(abs){A('متابعة الحضور يومياً وتعويض الدروس التي غاب عنها بملخص وورقة عمل');A('التواصل مع ولي الأمر بخصوص الغياب')}
+  if(part){A('توجيه أسئلة مباشرة له في كل حصة وتعزيز مشاركته بالنقاط');A('إجلاسه في مقدمة الفصل وإشراكه في العمل التعاوني')}
+  if(beh){A('عقد اتفاق سلوكي مع الطالب ومتابعته أسبوعياً');A('التنسيق مع الموجّه الطلابي')}
+  A('تعزيز إيجابي بنظام النقاط والأوسمة عند أي تحسّن');A('التواصل مع ولي الأمر وإطلاعه على الخطة');A('إعادة تقييم قصير بعد أسبوعين');
+  const start=(p&&p.created)||today();
+  return{weak,goals:goals.join('\n'),actions:act.map(t=>({t,done:false})),dur:`أربعة أسابيع: من ${fmtDate(start)} إلى ${fmtDate(addDays(start,28))}`,
+    eval:'اختبار تشخيصي قبلي، وأوراق عمل قصيرة أسبوعياً، وملاحظة المشاركة والسلوك في الحصة، واختبار بعدي في نهاية الخطة، ومقارنة النتائج قبل وبعد.',
+    resp:'معلم المادة، بالتعاون مع ولي الأمر والموجّه الطلابي.',reasons:reasons.length?reasons:['بحاجة إلى دعم (يحدده المعلم)']}}
+function planResult(p,s){const now=Stats.student(s.id);const b=p.before||{};const parts=[];
+  const ch=(l,a,c)=>{if(a==null||c==null)return;parts.push(Math.round(a)===Math.round(c)?`${l} ثابت عند ${fmtPct(c)}`:`${l} من ${fmtPct(a)} إلى ${fmtPct(c)}`)};
+  ch('المتوسط',b.avg,now.avg);ch('الحضور',b.att,now.att.presentRate);ch('المشاركة',b.part,now.part);
+  const n=p.actions.filter(a=>a.done).length;const up=b.avg!=null&&now.avg!=null?now.avg>=b.avg:null;
+  return `نُفّذ ${fmtNum(n)} من ${fmtNum(p.actions.length)} إجراءات.${parts.length?' '+parts.join('، و')+'.':''} ${up===true?'ظهر تحسّن في مستوى الطالب، ويُوصى بالاستمرار في التعزيز والمتابعة.':up===false?'لم يظهر التحسّن المطلوب، ويُوصى بتمديد الخطة أو تحويل الطالب للموجّه الطلابي.':'يُوصى بالاستمرار في المتابعة.'}`}
+/* إنشاء خطة معبأة بالكامل */
+createPlan=async function(s){const st=Stats.student(s.id);const id=uid();const d=planDraft(s,{created:today()});
+  await save('plans',{id,studentId:s.id,classId:s.classId,created:today(),status:'active',v2:1,reasons:d.reasons,weak:d.weak,goals:d.goals,actions:d.actions,dur:d.dur,eval:d.eval,resp:d.resp,follow:[],parent:{done:false,date:'',note:''},review:addDays(today(),14),before:{avg:st.avg,att:st.att.presentRate??null,part:st.part},result:''});
+  toast('أُنشئت الخطة ومعبأة بالكامل، عدّل ما تريد');nav('#/plan/'+id)};
+PAGES.plan={title:'خطة علاجية',render(v,id){
+  const p=S.plans.find(x=>x.id===id);const s=p&&S.students.find(x=>x.id===p.studentId);if(!p||!s){v.innerHTML=emptyState('grades','الخطة غير موجودة','','<a class="btn btn-ghost" href="#/plans">الخطط العلاجية</a>');return}
+  const persist=()=>save('plans',p);
+  /* خطة قديمة: نكمّل الفراغات فقط */
+  if(!p.v2){const d=planDraft(s,p);if(!p.weak)p.weak=d.weak;if(!p.dur)p.dur=d.dur;if(!p.eval)p.eval=d.eval;if(!p.resp)p.resp=d.resp;if(!p.goals||/^رفع مستوى الطالب في المهارات المستهدفة/.test(p.goals))p.goals=d.goals;
+    if(!p.actions.some(a=>a.done))p.actions=d.actions;p.v2=1;persist()}
+  const now=Stats.student(s.id);
+  const lines=a=>a.split('\n').map(x=>x.replace(/^[-•\d.)\s]+/,'').trim()).filter(Boolean);
+  const draw=()=>{const nDone=p.actions.filter(a=>a.done).length;
+   v.innerHTML=`<div class="toolbar"><a href="#/plans" class="btn btn-ghost btn-sm">→ الخطط العلاجية</a><a href="#/student/${s.id}" class="btn btn-ghost btn-sm">ملف الطالب</a><div class="grow"></div>
+     <button class="btn btn-ghost btn-sm" id="refill">↻ إعادة التعبئة التلقائية</button><button class="btn btn-primary btn-sm" id="print">🖨️ طباعة</button><button class="btn btn-ghost btn-sm" id="del" style="color:var(--bad)">${svgI.trash} حذف</button></div>
+    <div class="glass card pl2">
+     <div class="pl2-h"><div class="avatar" style="width:52px;height:52px;font-size:20px;border-radius:16px;background:${avColor(s.name)}">${esc(initials(s.name))}</div><div style="flex:1;min-width:180px"><div style="font-size:19px;font-weight:700">خطة علاجية: ${esc(s.name)}</div><div class="muted">${esc(Stats.className(s.classId))} · بدأت ${fmtDate(p.created)}</div></div>
+      <select class="input" id="status" style="width:auto"><option value="active">🟢 نشطة</option><option value="improved">✔ مكتملة: تحسّن الطالب</option><option value="refer">↪ مكتملة: يحتاج دعم إضافي</option></select></div>
+     <div class="pl2-k">${[['المتوسط',p.before?.avg,now.avg],['الحضور',p.before?.att,now.att.presentRate??null],['المشاركة',p.before?.part,now.part]].map(([l,a,b])=>`<div><small class="muted">${l}</small><b>${fmtPct(a)} ← ${fmtPct(b)}</b></div>`).join('')}</div>
+     <div class="muted" style="font-size:12.5px;margin:4px 0 10px">كل الحقول معبأة تلقائياً من بيانات الطالب. عدّل عليها مباشرة، والحفظ تلقائي. اكتب كل بند في سطر.</div>
+     ${[['reasons','🔎 أسباب الخطة',p.reasons.join('\n'),3],['weak','🧩 جوانب الضعف',p.weak,3],['goals','🎯 الأهداف',p.goals,3]].map(([k,t,val,r])=>`<label class="pl2-f"><b>${t}</b><textarea class="input" data-f="${k}" rows="${Math.max(r,lines(val||'').length+1)}">${esc(val||'')}</textarea></label>`).join('')}
+     <div class="pl2-f"><b>🛠️ الإجراءات العلاجية <span class="pill info">${fmtNum(nDone)} / ${fmtNum(p.actions.length)} نُفّذ</span></b>
+      <div class="muted" style="font-size:12px">اضغط ☐ عند تنفيذ الإجراء.</div>
+      <div class="pl2-acts">${p.actions.map((a,i)=>`<label class="pl2-a ${a.done?'done':''}"><input type="checkbox" data-a="${i}" ${a.done?'checked':''}><span>${esc(a.t)}</span></label>`).join('')}</div>
+      <details style="margin-top:6px"><summary class="muted" style="cursor:pointer;font-size:13px">✎ تعديل قائمة الإجراءات</summary><textarea class="input" id="acts" rows="${p.actions.length+1}" style="margin-top:6px">${esc(p.actions.map(a=>a.t).join('\n'))}</textarea><button class="btn btn-ghost btn-sm" id="actsave" style="margin-top:6px">حفظ القائمة</button></details></div>
+     <div class="pl2-row">${[['dur','⏱️ مدة الخطة',p.dur],['resp','👤 المسؤول عن التنفيذ',p.resp]].map(([k,t,val])=>`<label class="pl2-f"><b>${t}</b><input class="input" data-f="${k}" value="${esc(val||'')}"></label>`).join('')}</div>
+     <label class="pl2-f"><b>📏 أساليب التقويم</b><textarea class="input" data-f="eval" rows="2">${esc(p.eval||'')}</textarea></label>
+     <div class="pl2-row"><label class="pl2-f"><b>📅 موعد المراجعة</b><input class="input" type="date" id="review" value="${esc(p.review||'')}"></label>
+      <label class="pl2-f"><b>👨‍👦 ولي الأمر</b><span style="display:flex;gap:8px;align-items:center;min-height:42px"><input type="checkbox" id="par" ${p.parent?.done?'checked':''}> تم التواصل${p.parent?.date?' بتاريخ '+fmtDate(p.parent.date):''}</span></label></div>
+     <div class="pl2-f"><b>📝 سجل المتابعة</b>${p.follow.length?`<div class="pl2-fl">${p.follow.map((f,i)=>`<div><span class="pill">${fmtDate(f.date)}</span><span style="flex:1">${esc(f.note)}</span><button class="pl2-del" data-df="${i}" title="حذف الملاحظة">${svgI.trash}</button></div>`).join('')}</div>`:''}
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><input class="input" type="date" id="fd" value="${today()}" style="width:auto"><input class="input" id="fn" style="flex:1;min-width:180px" placeholder="ماذا لاحظت اليوم؟ مثال: حلّ ورقة العمل بنسبة ٧٠٪"><button class="btn btn-ghost" id="af">إضافة</button></div></div>
+     <label class="pl2-f"><b>🏁 النتيجة والتوصية</b><textarea class="input" data-f="result" rows="3">${esc(p.result||planResult(p,s))}</textarea></label>
+    </div>`;
+   $('#status',v).value=p.status;
+   $$('[data-f]',v).forEach(el=>{let t;el.oninput=()=>{const k=el.dataset.f;p[k]=k==='reasons'?lines(el.value):el.value;clearTimeout(t);t=setTimeout(persist,500)}});
+   $('#actsave',v).onclick=async()=>{const nl=lines($('#acts',v).value);p.actions=nl.map(t=>({t,done:!!p.actions.find(a=>a.t===t&&a.done)}));await persist();toast('حُفظت الإجراءات');draw()};
+   $$('[data-a]',v).forEach(c=>c.onchange=async()=>{p.actions[+c.dataset.a].done=c.checked;await persist();draw()});
+   $('#review',v).onchange=e=>{p.review=e.target.value;persist()};
+   $('#par',v).onchange=async e=>{p.parent={...(p.parent||{}),done:e.target.checked,date:e.target.checked?today():''};await persist();draw()};
+   $('#status',v).onchange=async e=>{p.status=e.target.value;if(p.status!=='active'){p.closed=today();p.after={avg:now.avg,att:now.att.presentRate??null,part:now.part};if(!p.result)p.result=planResult(p,s)}await persist();toast(p.status==='active'?'الخطة نشطة':'أُغلقت الخطة')};
+   $('#af',v).onclick=async()=>{const t=$('#fn',v).value.trim();if(!t)return;p.follow.push({date:$('#fd',v).value||today(),note:t});p.follow.sort((a,b)=>a.date.localeCompare(b.date));await persist();draw();toast('حُفظت ملاحظة المتابعة')};
+   $$('[data-df]',v).forEach(b=>b.onclick=async()=>{if(await confirmBox('حذف ملاحظة','سيتم حذف ملاحظة المتابعة هذه.')){p.follow.splice(+b.dataset.df,1);await persist();draw()}});
+   $('#refill',v).onclick=async()=>{if(!await confirmBox('إعادة التعبئة التلقائية','ستُستبدل الأسباب وجوانب الضعف والأهداف والإجراءات والمدة والتقويم بنص جديد من بيانات الطالب الحالية. سجل المتابعة لا يتأثر.','إعادة التعبئة'))return;
+     const d=planDraft(s,{created:p.created});Object.assign(p,{reasons:planReasons(s).length?planReasons(s):p.reasons,weak:d.weak,goals:d.goals,actions:d.actions,dur:d.dur,eval:d.eval,resp:d.resp});await persist();draw();toast('أُعيدت التعبئة')};
+   $('#del',v).onclick=async()=>{if(await confirmBox('حذف الخطة',`سيتم حذف الخطة العلاجية للطالب «${esc(s.name)}».`)){await remove('plans',p.id);toast('حُذفت الخطة');nav('#/plans')}};
+   $('#print',v).onclick=()=>printPlan(p,s)};
+  draw()}};
+{const _pp=printPlan;printPlan=function(p,s){const q={...p,result:p.result||planResult(p,s),weak:[p.weak,p.dur?'مدة الخطة: '+p.dur:'',p.resp?'المسؤول: '+p.resp:'',p.eval?'أساليب التقويم: '+p.eval:''].filter(Boolean).join('\n')};return _pp(q,s)}}
+(function(){const st=document.createElement('style');st.textContent=`.pl2{display:flex;flex-direction:column;gap:12px}.pl2-h{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.pl2-k{display:flex;gap:10px;flex-wrap:wrap}.pl2-k>div{background:var(--line);border-radius:12px;padding:8px 14px;display:flex;flex-direction:column;gap:2px;min-width:120px}
+.pl2-f{display:flex;flex-direction:column;gap:6px}.pl2-f>b{font-size:15px;display:flex;gap:8px;align-items:center}.pl2-f textarea{resize:vertical;line-height:1.8}
+.pl2-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.pl2-acts{display:flex;flex-direction:column;gap:4px}.pl2-a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--line);cursor:pointer}.pl2-a input{width:18px;height:18px}.pl2-a.done span{text-decoration:line-through;opacity:.6}
+.pl2-fl{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}.pl2-fl>div{display:flex;gap:8px;align-items:center}
+.pl2-del{border:0;background:transparent;color:var(--text3);cursor:pointer;padding:4px;border-radius:6px;opacity:.6}.pl2-del:hover{opacity:1;color:var(--bad)}.pl2-del svg{width:15px;height:15px}`;document.head.append(st)})();
+
 /* ================= بدء فصل دراسي أو عام دراسي جديد ================= */
 function newTermModal(){
   const cnt=k=>fmtNum((S[k]||[]).length);
