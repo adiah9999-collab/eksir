@@ -4434,8 +4434,9 @@ PAGES.plan={title:'خطة علاجية',render(v,id){
 /* ================= كشوف المتابعة اليدوية (للطباعة والتعبئة بالقلم) ================= */
 const SH_T=[
  {k:'att',e:'✅',t:'كشف الحضور',s:'أيام الدراسة بالتاريخ الهجري والميلادي'},
+ {k:'pw',e:'🙋',t:'كشف المشاركة والواجبات',s:'لكل يوم خانة للمشاركة وخانة للواجب'},
  {k:'mk',e:'⭐',t:'كشف المتابعة والسلوك',s:'رموز النقاط الإيجابية والسلبية'},
- {k:'wk',e:'📊',t:'كشف أعمال السنة',s:'عناصر أعمال السنة ودرجاتها والمجموع'},
+ {k:'wk',e:'📊',t:'كشف رصد درجات أعمال السنة',s:'الاختبارات وعناصر أعمال السنة ودرجاتها والمجموع'},
  {k:'hw',e:'✏️',t:'كشف الواجبات',s:'خانات للواجبات مرقّمة'},
  {k:'free',e:'📄',t:'كشف مخصص',s:'تكتب عناوين الأعمدة بنفسك'}];
 function shCfg(){return Object.assign({t:'att',cls:[],from:today(),days:10,hw:10,cols:'',free:6,id:false,land:true,h:'n',sig:true,title:''},S.profile.sheets||{})}
@@ -4446,6 +4447,7 @@ function shCols(cf,cid){
   if(cf.t==='mk')return MK.filter(m=>!m.hidden&&(!cf.mk||cf.mk.includes(m.k))).map(m=>({h:`${m.e||''}<br><small>${esc(m.t)}</small><br><small class="${(m.v||0)<0?'neg':'pos'}">${(m.v||0)>0?'+':''}${fmtNum(m.v||0)}</small>`}));
   if(cf.t==='wk'){let it=S.assessments.filter(a=>a.classId===cid&&a.wk);if(!it.length&&typeof WK_DEF!=='undefined')it=WK_DEF.map(a=>({title:a[0],max:a[1]}));
     const cols=it.map(a=>({h:`${esc(a.title||'')}<br><small>(${fmtNum(a.max||0)})</small>`}));const tot=it.reduce((x,a)=>x+(+a.max||0),0);return cols.concat(tot?[{h:`المجموع<br><small>(${fmtNum(tot)})</small>`,b:1}]:[])}
+  if(cf.t==='pw')return shSchoolDays(cf.from,Math.max(1,Math.min(12,+cf.days||5))).flatMap(d=>[{h:'م',g:`${SH_DAY[parseD(d).getDay()]} <small>${fmtHijri(d).replace(/\s*هـ$/,'').replace(/\s*\d{4}|\s*[٠-٩]{4}/,'')}</small>`,gi:0},{h:'و',gi:1}]);
   if(cf.t==='hw')return Array.from({length:Math.max(1,Math.min(25,+cf.hw||10))},(_,i)=>({h:`واجب<br>${fmtNum(i+1)}`}));
   const names=(cf.cols||'').split(/[،,\n]/).map(x=>x.trim()).filter(Boolean);const n=Math.max(names.length,Math.min(25,+cf.free||0));
   return Array.from({length:n},(_,i)=>({h:esc(names[i]||'')}))}
@@ -4453,14 +4455,16 @@ function shTitle(cf){return cf.title||SH_T.find(x=>x.k===cf.t)?.t||'كشف مت�
 function shPage(cf,c){const st=Stats.studentsOf(c.id).sort((a,b)=>a.name.localeCompare(b.name,'ar'));const cols=shCols(cf,c.id);
   const rh={s:'22px',n:'28px',l:'36px'}[cf.h]||'28px';const fs=cols.length>14?9:cols.length>9?10.5:12;
   const extraRows=Math.max(0,3-0);
-  return `<div class="shp"><div class="hd"><div><h1>${esc(shTitle(cf))}</h1><div class="muted">${esc(c.name)} · ${esc(S.profile.school||'')}${S.profile.term?' · '+esc(S.profile.term):''}</div></div><div class="muted" style="text-align:left">المعلم: ${esc(S.profile.teacher||'')}<br>${cf.t==='att'?'من '+fmtDate(cf.from):fmtDate(today())}</div></div>
-   <table class="sht" style="font-size:${fs}px"><thead><tr><th style="width:4%">م</th><th style="width:${cols.length>14?20:26}%">اسم الطالب</th>${cf.id?'<th style="width:11%">رقم الهوية</th>':''}${cols.map(x=>`<th class="${x.b?'tot':''}">${x.h}</th>`).join('')}</tr></thead>
-   <tbody>${st.map((s,i)=>`<tr style="height:${rh}"><td>${fmtNum(i+1)}</td><td class="nm">${esc(s.name)}</td>${cf.id?`<td dir="ltr" style="text-align:center">${esc(s.number||'')}</td>`:''}${cols.map(x=>`<td class="${x.b?'tot':''}"></td>`).join('')}</tr>`).join('')}
+  return `<div class="shp"><div class="hd"><div><h1>${esc(shTitle(cf))}</h1><div class="muted">${esc(c.name)} · ${esc(S.profile.school||'')}${S.profile.term?' · '+esc(S.profile.term):''}</div></div><div class="muted" style="text-align:left">المعلم: ${esc(S.profile.teacher||'')}<br>${cf.t==='att'||cf.t==='pw'?'من '+fmtDate(cf.from):fmtDate(today())}</div></div>
+   <table class="sht" style="font-size:${fs}px"><thead>${cols.some(x=>x.g)?`<tr><th rowspan="2" style="width:4%">م</th><th rowspan="2" style="width:${cols.length>14?20:26}%">اسم الطالب</th>${cf.id?'<th rowspan="2" style="width:11%">رقم الهوية</th>':''}${cols.filter(x=>x.g).map(x=>`<th colspan="2">${x.g}</th>`).join('')}</tr><tr>${cols.map(x=>`<th class="${x.gi?'sep':''}">${x.h}</th>`).join('')}</tr>`:`<tr><th style="width:4%">م</th><th style="width:${cols.length>14?20:26}%">اسم الطالب</th>${cf.id?'<th style="width:11%">رقم الهوية</th>':''}${cols.map(x=>`<th class="${x.b?'tot':''}">${x.h}</th>`).join('')}</tr>`}</thead>
+   <tbody>${st.map((s,i)=>`<tr style="height:${rh}"><td>${fmtNum(i+1)}</td><td class="nm">${esc(s.name)}</td>${cf.id?`<td dir="ltr" style="text-align:center">${esc(s.number||'')}</td>`:''}${cols.map(x=>`<td class="${x.b?'tot':''}${x.gi?' sep':''}"></td>`).join('')}</tr>`).join('')}
    ${Array.from({length:extraRows},()=>`<tr style="height:${rh}"><td></td><td></td>${cf.id?'<td></td>':''}${cols.map(()=>'<td></td>').join('')}</tr>`).join('')}</tbody></table>
+   ${cf.t==='pw'?'<div class="muted" style="margin-top:6px">م = المشاركة (ضع / لكل مشاركة) · و = الواجب (✓ أحضره · ✗ لم يحضره · ن ناقص)</div>':''}
+   ${cf.t==='wk'?'<div class="muted" style="margin-top:6px">اكتب الدرجة في كل خانة، ثم ارصدها في «أعمال السنة» داخل إكسير.</div>':''}
    ${cf.t==='mk'?'<div class="muted" style="margin-top:6px">ضع علامة (/) في الخانة عند كل مرة، وتُجمع في نهاية الأسبوع وتُرصد في إكسير.</div>':''}
    ${cf.t==='att'?'<div class="muted" style="margin-top:6px">الرموز: ✓ حاضر · غ غائب · ت متأخر · ع غياب بعذر</div>':''}
    ${cf.sig?`<div class="sig"><span>معلم المادة: ${esc(S.profile.teacher||'..................')}</span><span>التوقيع: ..................</span></div>`:''}</div>`}
-const SH_CSS=`<style>.shp{break-after:page}.shp:last-child{break-after:auto}.sht{table-layout:fixed}.sht th{text-align:center;vertical-align:middle;padding:3px 2px;line-height:1.25}.sht td{padding:2px 4px}.sht td.nm{white-space:nowrap;overflow:hidden;font-weight:600}.sht small{font-weight:400;font-size:.85em;color:#4f6573}.sht small.neg{color:#b42318}.sht small.pos{color:#027a48}.sht tbody tr:nth-child(even) td{background:#f6fafb}.sht .tot{background:#eef6ff!important;font-weight:700}@media print{.sht thead{display:table-header-group}.sht tr{break-inside:avoid}}</style>`;
+const SH_CSS=`<style>.shp{break-after:page}.shp:last-child{break-after:auto}.sht{table-layout:fixed}.sht th{text-align:center;vertical-align:middle;padding:3px 2px;line-height:1.25}.sht td{padding:2px 4px}.sht td.nm{white-space:nowrap;overflow:hidden;font-weight:600}.sht small{font-weight:400;font-size:.85em;color:#4f6573}.sht small.neg{color:#b42318}.sht small.pos{color:#027a48}.sht tbody tr:nth-child(even) td{background:#f6fafb}.sht .sep,.sht td.sep{border-inline-end:1.5px solid #0f6d64}.sht .tot{background:#eef6ff!important;font-weight:700}@media print{.sht thead{display:table-header-group}.sht tr{break-inside:avoid}}</style>`;
 function shPrint(cf){const cls=S.classes.filter(c=>cf.cls.includes(c.id));if(!cls.length)return toast('اختر فصلاً واحداً على الأقل','bad');
   if(!cls.some(c=>Stats.studentsOf(c.id).length))return toast('لا يوجد طلاب في الفصول المختارة','bad');
   printHTML(shTitle(cf),SH_CSS+cls.map(c=>shPage(cf,c)).join(''),{landscape:!!cf.land})}
@@ -4473,7 +4477,7 @@ PAGES.sheets={title:'كشوف المتابعة اليدوية',render(v,cid){con
     <div class="glass card" style="margin-bottom:12px"><h3>١. نوع الكشف</h3><div class="sh-types">${SH_T.map(x=>`<button class="sh-t ${cf.t===x.k?'on':''}" data-t="${x.k}"><span>${x.e}</span><b>${x.t}</b><small>${x.s}</small></button>`).join('')}</div></div>
     <div class="glass card" style="margin-bottom:12px"><h3>٢. الفصول <small class="muted">(كل فصل في صفحة)</small></h3><div style="display:flex;gap:8px;flex-wrap:wrap">${S.classes.map(c=>`<label class="sh-c ${cf.cls.includes(c.id)?'on':''}"><input type="checkbox" data-c="${c.id}" ${cf.cls.includes(c.id)?'checked':''}> ${esc(c.name)} <small class="muted">(${fmtNum(Stats.studentsOf(c.id).length)})</small></label>`).join('')}</div></div>
     <div class="glass card" style="margin-bottom:12px"><h3>٣. الإعدادات</h3><div class="sh-opts">
-     ${cf.t==='att'?`<label class="field"><span>من تاريخ</span><input class="input" type="date" data-o="from" value="${cf.from}"></label><label class="field"><span>عدد أيام الدراسة</span><input class="input" type="number" min="1" max="25" data-o="days" value="${cf.days}"></label>`:''}
+     ${cf.t==='att'||cf.t==='pw'?`<label class="field"><span>من تاريخ</span><input class="input" type="date" data-o="from" value="${cf.from}"></label><label class="field"><span>عدد أيام الدراسة</span><input class="input" type="number" min="1" max="25" data-o="days" value="${cf.t==='pw'?Math.min(12,cf.days):cf.days}"></label>`:''}
      ${cf.t==='hw'?`<label class="field"><span>عدد الواجبات</span><input class="input" type="number" min="1" max="25" data-o="hw" value="${cf.hw}"></label>`:''}
      ${cf.t==='free'?`<label class="field" style="grid-column:1/-1"><span>عناوين الأعمدة (افصل بينها بفاصلة)، ويمكن تركها فاضية</span><input class="input" data-o="cols" value="${esc(cf.cols)}" placeholder="مثال: الكتاب، الدفتر، الأدوات، النظافة"></label><label class="field"><span>عدد الأعمدة</span><input class="input" type="number" min="1" max="25" data-o="free" value="${cf.free}"></label>`:''}
      ${cf.t==='mk'?`<div class="field" style="grid-column:1/-1"><span>الرموز في الكشف (اضغط للإخفاء أو الإظهار)</span><div style="display:flex;gap:6px;flex-wrap:wrap">${MK.filter(m=>!m.hidden).map(m=>`<button class="sh-c ${!cf.mk||cf.mk.includes(m.k)?'on':''}" data-mk="${m.k}" style="background:none;font:inherit;color:inherit">${m.e||''} ${esc(m.t)}</button>`).join('')}</div></div>`:''}
