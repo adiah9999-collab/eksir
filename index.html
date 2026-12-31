@@ -4613,7 +4613,7 @@ function madBM(){
     P.innerHTML='<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:16px;flex:1">⚗️ تحضير إكسير</b><button id="emX" style="border:0;background:#eee;border-radius:8px;padding:4px 10px;cursor:pointer">إغلاق</button></div>'+
       (pkg?'<div style="font-size:12.5px;color:#4f6573;margin-bottom:6px">تحضير الأسبوع من إكسير: '+items.map(function(i){return '«'+esc(i.lesson)+'»'}).join('، ')+' <a href="#" id="emNew" style="color:#0f9b8e">تحديث</a></div>':
        '<div style="background:#fff7e6;border-radius:10px;padding:8px;margin-bottom:6px">انسخ «تحضير الأسبوع» من إكسير ثم اضغط «لصق من إكسير».</div><button id="emPaste" style="width:100%;border:1px solid #0f9b8e;background:#fff;color:#0f9b8e;border-radius:8px;padding:7px;margin-bottom:6px;cursor:pointer">📋 لصق من إكسير</button><textarea id="emIn" placeholder="أو الصق هنا…" style="width:100%;box-sizing:border-box;height:40px;border:1px solid #9fb4c0;border-radius:8px;padding:6px;font:12px monospace"></textarea>')+
-      (items.length&&!onForm()?'<div style="border:1px solid #d5e3ea;border-radius:10px;padding:10px;margin:8px 0"><b>التحضير الآلي الكامل</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><select id="emWk" style="padding:6px;border-radius:8px;border:1px solid #9fb4c0"><option value="0">الأسبوع الحالي</option><option value="1">الأسبوع الجاي</option></select><select id="emDay" style="padding:6px;border-radius:8px;border:1px solid #9fb4c0"><option value="all">كل الأسبوع</option>'+DAYS.map(function(d,i){return '<option value="'+i+'">'+d+' فقط</option>'}).join('')+'</select></div>'+
+      (items.length&&!onForm()?'<div style="border:1px solid #d5e3ea;border-radius:10px;padding:10px;margin:8px 0"><b>التحضير الآلي الكامل</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><select id="emWk" style="grid-column:1/-1;padding:6px;border-radius:8px;border:1px solid #9fb4c0"><option value="0">الأسبوع الحالي</option><option value="1">الأسبوع الجاي</option></select><div id="emDays" style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;font-size:13px">'+DAYS.map(function(d,i){return '<label style="display:flex;gap:4px;align-items:center;border:1px solid #9fb4c0;border-radius:8px;padding:4px 8px;cursor:pointer"><input type="checkbox" value="'+i+'" checked>'+d+'</label>'}).join('')+'</div></div>'+
         '<label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px"><input type="checkbox" id="emSave" checked> احفظ كل حصة بعد تعبئتها</label>'+
         '<button id="emGo" style="margin-top:8px;width:100%;border:0;border-radius:8px;padding:9px;background:#0f9b8e;color:#fff;font-weight:700;cursor:pointer">⚡ حضّر كل الحصص</button></div>':'')+
       (items.length&&onForm()?items.map(function(it,i){return '<div style="border:1px solid #d5e3ea;border-radius:10px;padding:8px;margin-bottom:6px"><b>'+esc(it.lesson)+'</b><button data-i="'+i+'" style="margin-top:6px;width:100%;border:0;border-radius:8px;padding:7px;background:#0f9b8e;color:#fff;font-weight:700;cursor:pointer">عبّئ هذه الصفحة بهذا الدرس</button></div>'}).join(''):'')+
@@ -4627,7 +4627,7 @@ function madBM(){
     Array.prototype.forEach.call(P.querySelectorAll('[data-i]'),function(b){b.onclick=async function(){var T=tools(D,W);if(await T.fill(pkg.items[+b.dataset.i]))log('✔ جاهز. راجع واضغط «حفظ و إنهاء»','#027a48')}});
     var ag=D.getElementById('emAGo');if(ag)ag.onclick=function(){autoAtt(D.getElementById('emAD').value,D.getElementById('emASave').checked)};
     var a1=D.getElementById('emA1');if(a1)a1.onclick=function(){tools(D,W).att(null,false).then(function(ok){if(ok)log('راجع الأسماء واضغط «حفظ»','#027a48')})};
-    var go=D.getElementById('emGo');if(go)go.onclick=function(){auto(+D.getElementById('emWk').value,D.getElementById('emDay').value,D.getElementById('emSave').checked)}};
+    var go=D.getElementById('emGo');if(go)go.onclick=function(){auto(+D.getElementById('emWk').value,Array.prototype.map.call(D.querySelectorAll('#emDays input:checked'),function(x){return x.value}),D.getElementById('emSave').checked)}};
   /* ===== التحضير الآلي: يفتح الجدول في إطار داخل اللوحة ويكرر لكل درس ===== */
   var schedUrl=function(){var a=D.querySelector('a[href*="TeacherSchedule"]');var sid=(location.search.match(/SchoolId=([^&]+)/)||(a&&a.href.match(/SchoolId=([^&]+)/))||[])[1]||'';return '/SchoolSchedule/Schedule/TeacherSchedule'+(sid?'?SchoolId='+sid:'')};
   var itemFor=function(txt){var items=pkg.items;if(items.length===1)return items[0];var bs=items[0],sc=-1;items.forEach(function(it){var s=dice(txt,it.crs+' '+it.when);if(s>sc){sc=s;bs=it}});return bs};
@@ -4648,6 +4648,7 @@ function madBM(){
       await sleep(600);if(await tools(Dx,Wx).att({sec:list[i].sec},doSave))ok++}
     log(ok?'✔ انتهى رصد الحضور: '+ok+' حصة':'ما انرصد شي',ok?'#027a48':'#b54708')};
   var auto=async function(wk,day,doSave){
+    if(Array.isArray(day)&&!day.length){log('اختر يوم واحد على الأقل','#b42318');return}
     var box=D.getElementById('emFrame');box.innerHTML='<div style="font-size:12px;color:#4f6573;margin-top:6px">المنصة وهي تحضّر:</div><div style="width:336px;height:236px;overflow:hidden;border:1px solid #d5e3ea;border-radius:8px"><iframe id="emIf" style="width:1120px;height:786px;border:0;transform:scale(.3);transform-origin:0 0"></iframe></div>';
     var F=D.getElementById('emIf');var go=D.getElementById('emGo');if(go){go.disabled=true;go.textContent='… جاري التحضير'}
     var load=function(url){return new Promise(function(r){F.onload=function(){r()};F.src=url})};
@@ -4660,7 +4661,7 @@ function madBM(){
       if(cards&&wk>0){var w0=wtxt();var nx=Dx.querySelector('a[onclick*="NextWeek"],a[title="الأسبوع التالي"]')||T.byText('a','الأسبوع التالي');if(nx){nx.click();await waitFor(function(){return wtxt()&&wtxt()!==w0&&Dx.querySelectorAll('.cs-lesson-card').length},12000)}}
       if(!cards){log('ما ظهر الجدول. تأكد إنك داخل بحساب المعلم','#b42318');break}
       await sleep(600);
-      var wait=Array.prototype.slice.call(Dx.querySelectorAll('.cs-lesson-card')).filter(function(c){var s=c.querySelector('.schedule-card');return s&&/waiting/.test(s.className)&&(day==='all'||c.dataset.day===String(day))});
+      var wait=Array.prototype.slice.call(Dx.querySelectorAll('.cs-lesson-card')).filter(function(c){var s=c.querySelector('.schedule-card');return s&&/waiting/.test(s.className)&&((day==='all'||[].concat(day).indexOf(c.dataset.day)>-1))});
       if(rounds===1){var dd=Dx.body.innerText.match(/\d{4}\/\d{2}\/\d{2} - \d{4}\/\d{2}\/\d{2}/);log('الأسبوع '+(dd?dd[0]:'')+': '+wait.length+' حصة تنتظر التحضير')}
       if(!wait.length)break;
       /* حصص نفس المادة تتحضر مع بعض بنفس الدرس */
