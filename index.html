@@ -4548,6 +4548,9 @@ function madBM(){
   var vis=function(e){return !!e&&e.offsetParent!==null};
   var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
   var waitFor=async function(fn,ms){var t=Date.now();while(Date.now()-t<(ms||9000)){var r;try{r=fn()}catch(e){r=null}if(r)return r;await sleep(250)}return null};
+  /* إذا الحضور محفوظ من قبل، المنصة تطلب «سبب التعديل» في نافذة تأكيد */
+  var confirmEdit=async function(Dx,Wx){var t=await waitFor(function(){var x=Dx.getElementById('editReason');return x&&vis(x)?x:null},2500);if(!t)return false;
+    t.value='تصحيح رصد الحضور';t.dispatchEvent(new Wx.Event('input',{bubbles:true}));t.dispatchEvent(new Wx.Event('change',{bubbles:true}));await sleep(300);var b=Dx.getElementById('btnConfirmAbsenceAlert');if(b)b.click();return true};
   var DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس'];
   var pkg=null;try{pkg=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
   var P=D.createElement('div');P.id='eksirMad';P.dir='rtl';
@@ -4602,7 +4605,7 @@ function madBM(){
       rec.x.forEach(function(x,k){if(!used[k])miss.push(x[0].split(' ').slice(0,2).join(' '))});
       log('✓ شعبة '+sec+': '+(rows.length-ab-lt)+' حاضر، '+ab+' غائب، '+lt+' متأخر','#027a48');
       if(miss.length)log('ما لقيت في المنصة: '+esc(miss.join('، '))+'. ارصدهم بنفسك','#b54708');
-      if(doSave){var sv=Array.prototype.slice.call(Dx.querySelectorAll('button')).filter(function(b){return vis(b)&&b.textContent.trim()==='حفظ'})[0];if(!sv){log('ما لقيت زر «حفظ»','#b42318');return false}sv.click();await sleep(3500);log('✓ حُفظ الحضور','#027a48')}
+      if(doSave){var sv=Array.prototype.slice.call(Dx.querySelectorAll('button')).filter(function(b){return vis(b)&&b.textContent.trim()==='حفظ'})[0];if(!sv){log('ما لقيت زر «حفظ»','#b42318');return false}sv.click();if(await confirmEdit(Dx,Wx))log('(تعديل على حضور محفوظ من قبل)','#4f6573');await sleep(3500);log('✓ حُفظ الحضور','#027a48')}
       return true};
     return{byText:byText,tap:tap,fill:fill,save:save,att:att}};
   /* ===== رسم اللوحة ===== */
@@ -4668,7 +4671,7 @@ function madBM(){
       var setR=function(n,v){var r=Dx.querySelector('input[name="'+n+'"][value="'+v+'"]');if(r&&!r.checked)r.click()};var ab=0,lt=0;
       x.rows.forEach(function(r){setR('Attend['+r.i+']',r.v);if(r.v==='12'){setR('List['+r.i+'].AttendStatusId',r.ex?'1':'2');ab++}else if(r.v==='34'){setR('List['+r.i+'].AttendStatusId',r.ex?'4':'3');lt++}});
       var sv=Array.prototype.slice.call(Dx.querySelectorAll('button')).filter(function(b){return vis(b)&&b.textContent.trim()==='حفظ'})[0];if(!sv){log('شعبة '+x.sec+': ما لقيت زر «حفظ»','#b42318');continue}
-      sv.click();await sleep(3500);ok++;log('✓ شعبة '+x.sec+': '+(x.rows.length-ab-lt)+' حاضر، '+ab+' غائب، '+lt+' متأخر — حُفظ','#027a48')}
+      sv.click();await confirmEdit(Dx,fr.F.contentWindow);await sleep(3500);ok++;log('✓ شعبة '+x.sec+': '+(x.rows.length-ab-lt)+' حاضر، '+ab+' غائب، '+lt+' متأخر — حُفظ','#027a48')}
     D.getElementById('emFrame').innerHTML='';log(ok?'✔ انحفظ حضور '+ok+' شعبة في مدرستي':'ما انحفظ شي',ok?'#027a48':'#b54708');btn.disabled=false;btn.textContent='💾 احفظ حضور كل الشعب في مدرستي'};
   var autoAtt=async function(day,doSave){
     var box=D.getElementById('emFrame');box.innerHTML='<div style="width:336px;height:236px;overflow:hidden;border:1px solid #d5e3ea;border-radius:8px;margin-top:6px"><iframe id="emIf" style="width:1120px;height:786px;border:0;transform:scale(.3);transform-origin:0 0"></iframe></div>';
