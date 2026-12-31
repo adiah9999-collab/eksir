@@ -4617,6 +4617,7 @@ function madBM(){
         '<label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px"><input type="checkbox" id="emSave" checked> احفظ كل حصة بعد تعبئتها</label>'+
         '<button id="emGo" style="margin-top:8px;width:100%;border:0;border-radius:8px;padding:9px;background:#0f9b8e;color:#fff;font-weight:700;cursor:pointer">⚡ حضّر كل الحصص</button></div>':'')+
       (items.length&&onForm()?items.map(function(it,i){return '<div style="border:1px solid #d5e3ea;border-radius:10px;padding:8px;margin-bottom:6px"><b>'+esc(it.lesson)+'</b><button data-i="'+i+'" style="margin-top:6px;width:100%;border:0;border-radius:8px;padding:7px;background:#0f9b8e;color:#fff;font-weight:700;cursor:pointer">عبّئ هذه الصفحة بهذا الدرس</button></div>'}).join(''):'')+
+      (!onForm()&&!attPage()?'<div style="border:1px solid #d5e3ea;border-radius:10px;padding:10px;margin:8px 0"><b>👥 حضّر طلابك هنا</b><div style="display:flex;gap:6px;margin-top:8px"><select id="emSD" style="flex:1;padding:6px;border-radius:8px;border:1px solid #9fb4c0">'+DAYS.map(function(d,i){return '<option value="'+i+'"'+(i===new Date().getDay()?' selected':'')+'>'+d+(i===new Date().getDay()?' (اليوم)':'')+'</option>'}).join('')+'</select><button id="emSGo" style="border:0;border-radius:8px;padding:6px 12px;background:#0f9b8e;color:#fff;font-weight:700;cursor:pointer">اعرض الشعب</button></div><div id="emSt"></div></div>':'')+
       (pkg&&pkg.att&&!onForm()&&!attPage()?'<div style="border:1px solid #d5e3ea;border-radius:10px;padding:10px;margin:8px 0"><b>رصد الحضور من إكسير</b><select id="emAD" style="width:100%;margin-top:8px;padding:6px;border-radius:8px;border:1px solid #9fb4c0">'+DAYS.map(function(d,i){return '<option value="'+i+'"'+(i===new Date().getDay()?' selected':'')+'>'+d+(i===new Date().getDay()?' (اليوم)':'')+'</option>'}).join('')+'</select><label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px"><input type="checkbox" id="emASave" checked> احفظ الحضور لكل حصة</label><button id="emAGo" style="margin-top:8px;width:100%;border:0;border-radius:8px;padding:9px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer">✅ ارصد حضور هذا اليوم</button></div>':'')+
       (pkg&&pkg.att&&attPage()?'<button id="emA1" style="width:100%;border:0;border-radius:8px;padding:9px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;margin:6px 0">✅ عبّئ الحضور من إكسير</button>':'')+
       '<div id="emLog" style="font-size:12px;line-height:1.8;max-height:200px;overflow:auto;margin-top:8px"></div><div id="emFrame"></div>';
@@ -4625,6 +4626,7 @@ function madBM(){
     var pb=D.getElementById('emPaste');if(pb)pb.onclick=async function(){try{var t=await navigator.clipboard.readText();if(setPkg(t)){draw();log('✓ تم أخذ تحضير الأسبوع','#027a48')}else log('الحافظة ما فيها تحضير إكسير. ارجع لإكسير واضغط «نسخ تحضير الأسبوع»','#b42318')}catch(e){log('المتصفح منع القراءة من الحافظة، الصق في المربع تحت','#b54708')}};
     var ti=D.getElementById('emIn');if(ti)ti.oninput=function(){if(setPkg(ti.value)){draw();log('✓ تم أخذ تحضير الأسبوع','#027a48')}};
     Array.prototype.forEach.call(P.querySelectorAll('[data-i]'),function(b){b.onclick=async function(){var T=tools(D,W);if(await T.fill(pkg.items[+b.dataset.i]))log('✔ جاهز. راجع واضغط «حفظ و إنهاء»','#027a48')}});
+    var sg=D.getElementById('emSGo');if(sg)sg.onclick=function(){stLoad(D.getElementById('emSD').value)};
     var ag=D.getElementById('emAGo');if(ag)ag.onclick=function(){autoAtt(D.getElementById('emAD').value,D.getElementById('emASave').checked)};
     var a1=D.getElementById('emA1');if(a1)a1.onclick=function(){tools(D,W).att(null,false).then(function(ok){if(ok)log('راجع الأسماء واضغط «حفظ»','#027a48')})};
     var go=D.getElementById('emGo');if(go)go.onclick=function(){auto(+D.getElementById('emWk').value,Array.prototype.map.call(D.querySelectorAll('#emDays input:checked'),function(x){return x.value}),D.getElementById('emSave').checked)}};
@@ -4634,6 +4636,40 @@ function madBM(){
   /* أي درس لهذي الحصة؟ حسب اليوم ورقم الشعبة من جدول إكسير */
   var cardItem=function(c){var items=pkg.items,d=+c.dataset.day,m=(c.innerText||'').replace(/[٠-٩]/g,function(x){return '٠١٢٣٤٥٦٧٨٩'.indexOf(x)}).match(/(\d+)\s*$/),sec=m?+m[1]:0;
     var f=items.filter(function(it){return (it.sl||[]).some(function(x){return x[0]===d&&x[1]===sec})})[0]||items.filter(function(it){return (it.sl||[]).some(function(x){return x[0]===d})})[0];return f||itemFor(c.innerText)};
+  /* ===== تحضير الطلاب داخل اللوحة: الأسماء من المنصة نفسها ===== */
+  var ST=null;
+  var mkFrame=function(){var box=D.getElementById('emFrame');box.innerHTML='<div style="width:336px;height:236px;overflow:hidden;border:1px solid #d5e3ea;border-radius:8px;margin-top:6px"><iframe id="emIf" style="width:1120px;height:786px;border:0;transform:scale(.3);transform-origin:0 0"></iframe></div>';var F=D.getElementById('emIf');
+    return {F:F,load:function(url){return new Promise(function(r){F.onload=function(){r()};F.src=url})}}};
+  var openAtt=async function(fr,href){await fr.load(href);var Dx=fr.F.contentDocument;
+    var lk=await waitFor(function(){return Array.prototype.slice.call(Dx.querySelectorAll('a,button')).filter(function(e){return /الحضور والتحفيز/.test(e.textContent)})[0]},10000);if(!lk)return null;lk.click();
+    if(!await waitFor(function(){return Dx.querySelector('tr.attend-row')},10000))return null;await sleep(500);return Dx};
+  var dayCards=async function(fr,day){await fr.load(schedUrl());var Dx=fr.F.contentDocument;var cards=await waitFor(function(){var c=Dx.querySelectorAll('.cs-lesson-card');return c.length?c:null},12000);if(!cards)return null;
+    return Array.prototype.slice.call(cards).filter(function(c){return c.dataset.day===String(day)}).map(function(c){var a=c.querySelector('a[href]');var m=(c.innerText||'').match(/(\d+)\s*$/);return {href:a&&a.href,sec:m?+m[1]:0,lec:+c.dataset.lectureId||0}}).filter(function(x){return x.href&&/ManageLecture/i.test(x.href)})};
+  var readRows=function(Dx){return Array.prototype.slice.call(Dx.querySelectorAll('tr.attend-row')).map(function(tr){var rd=tr.querySelector('input[type=radio][name^="Attend["]:checked');var i=((tr.querySelector('input[name^="Attend["]')||{name:''}).name.match(/\d+/)||['0'])[0];var sub=tr.querySelector('input[name="List['+i+'].AttendStatusId"]:checked');
+    return {n:(tr.getAttribute('data-student-name')||(tr.querySelector('td')||{}).textContent||'').trim(),i:i,v:rd?rd.value:'0',ex:sub?(sub.value==='1'||sub.value==='4'):false}})};
+  var stLoad=async function(day){var box=D.getElementById('emSt');box.innerHTML='<div style="font-size:12px;color:#4f6573;margin-top:6px">… أجيب الشعب والأسماء من المنصة</div>';
+    var fr=mkFrame();var list=await dayCards(fr,day);if(!list){box.innerHTML='<div style="color:#b42318">ما ظهر الجدول</div>';return}
+    if(!list.length){box.innerHTML='<div style="color:#b54708;margin-top:6px">ما فيه حصص محضّرة في '+DAYS[+day]+'. حضّر الدرس أولاً عشان ينفتح الحضور</div>';return}
+    for(var i=0;i<list.length;i++){var Dx=await openAtt(fr,list[i].href);list[i].rows=Dx?readRows(Dx):null}
+    D.getElementById('emFrame').innerHTML='';ST={day:day,list:list,cur:0};stDraw()};
+  var V_LBL={'0':'حاضر','12':'غائب','34':'متأخر'},V_COL={'0':'#027a48','12':'#b42318','34':'#b54708'};
+  var stDraw=function(){var box=D.getElementById('emSt');var L=ST.list,c=L[ST.cur];
+    var tabs='<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">'+L.map(function(x,k){return '<button data-tab="'+k+'" style="border:1px solid #0f9b8e;border-radius:999px;padding:4px 10px;cursor:pointer;font-size:12.5px;'+(k===ST.cur?'background:#0f9b8e;color:#fff':'background:#fff;color:#0f9b8e')+'">شعبة '+x.sec+(x.rows?' ('+x.rows.filter(function(r){return r.v!=='0'}).length+')':'')+'</button>'}).join('')+'</div>';
+    var body=!c.rows?'<div style="color:#b54708;margin-top:6px">ما انفتح جدول الحضور لهذي الحصة</div>':
+      '<div style="font-size:12px;color:#4f6573;margin:6px 0">اضغط على الطالب يتغير: حاضر ← غائب ← متأخر</div><div style="max-height:46vh;overflow:auto;border:1px solid #eef3f6;border-radius:8px">'+c.rows.map(function(r,k){var p=r.n.split(/\s+/);var sh=p.length>2?p[0]+' '+p[p.length-1]:r.n;
+        return '<div style="display:flex;align-items:center;gap:6px;padding:5px 8px;border-bottom:1px solid #f1f5f7"><span style="font-size:12px;color:#9fb4c0;width:18px">'+(k+1)+'</span><span style="flex:1;font-size:13.5px" title="'+esc(r.n)+'">'+esc(sh)+'</span>'+(r.v!=='0'?'<label style="font-size:11.5px;display:flex;gap:2px;align-items:center"><input type="checkbox" data-ex="'+k+'"'+(r.ex?' checked':'')+'>بعذر</label>':'')+'<button data-k="'+k+'" style="min-width:58px;border:0;border-radius:8px;padding:5px 8px;cursor:pointer;color:#fff;font-weight:700;background:'+V_COL[r.v]+'">'+V_LBL[r.v]+'</button></div>'}).join('')+'</div>';
+    box.innerHTML=tabs+body+'<button id="emSSave" style="margin-top:8px;width:100%;border:0;border-radius:8px;padding:9px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer">💾 احفظ حضور كل الشعب في مدرستي</button>';
+    Array.prototype.forEach.call(box.querySelectorAll('[data-tab]'),function(b){b.onclick=function(){ST.cur=+b.dataset.tab;stDraw()}});
+    Array.prototype.forEach.call(box.querySelectorAll('[data-k]'),function(b){b.onclick=function(){var r=c.rows[+b.dataset.k];r.v=r.v==='0'?'12':r.v==='12'?'34':'0';if(r.v==='0')r.ex=false;r.ch=1;stDraw()}});
+    Array.prototype.forEach.call(box.querySelectorAll('[data-ex]'),function(x){x.onchange=function(){var r=c.rows[+x.dataset.ex];r.ex=x.checked;r.ch=1}});
+    D.getElementById('emSSave').onclick=stSave};
+  var stSave=async function(){var btn=D.getElementById('emSSave');btn.disabled=true;btn.textContent='… جاري الحفظ';var fr=mkFrame(),ok=0;
+    for(var k=0;k<ST.list.length;k++){var x=ST.list[k];if(!x.rows)continue;var Dx=await openAtt(fr,x.href);if(!Dx){log('شعبة '+x.sec+': ما انفتح الحضور','#b42318');continue}
+      var setR=function(n,v){var r=Dx.querySelector('input[name="'+n+'"][value="'+v+'"]');if(r&&!r.checked)r.click()};var ab=0,lt=0;
+      x.rows.forEach(function(r){setR('Attend['+r.i+']',r.v);if(r.v==='12'){setR('List['+r.i+'].AttendStatusId',r.ex?'1':'2');ab++}else if(r.v==='34'){setR('List['+r.i+'].AttendStatusId',r.ex?'4':'3');lt++}});
+      var sv=Array.prototype.slice.call(Dx.querySelectorAll('button')).filter(function(b){return vis(b)&&b.textContent.trim()==='حفظ'})[0];if(!sv){log('شعبة '+x.sec+': ما لقيت زر «حفظ»','#b42318');continue}
+      sv.click();await sleep(3500);ok++;log('✓ شعبة '+x.sec+': '+(x.rows.length-ab-lt)+' حاضر، '+ab+' غائب، '+lt+' متأخر — حُفظ','#027a48')}
+    D.getElementById('emFrame').innerHTML='';log(ok?'✔ انحفظ حضور '+ok+' شعبة في مدرستي':'ما انحفظ شي',ok?'#027a48':'#b54708');btn.disabled=false;btn.textContent='💾 احفظ حضور كل الشعب في مدرستي'};
   var autoAtt=async function(day,doSave){
     var box=D.getElementById('emFrame');box.innerHTML='<div style="width:336px;height:236px;overflow:hidden;border:1px solid #d5e3ea;border-radius:8px;margin-top:6px"><iframe id="emIf" style="width:1120px;height:786px;border:0;transform:scale(.3);transform-origin:0 0"></iframe></div>';
     var F=D.getElementById('emIf');var load=function(url){return new Promise(function(r){F.onload=function(){r()};F.src=url})};
