@@ -4528,9 +4528,14 @@ function madRows(cf){const t=ttCfg();const rows=[];
     const crs=sl.crs||guessCourse(c.id);const date=addDays(cf.ws,wd);const key=c.id+'|'+date;const def=lessonFor(crs);
     const tid=cf.over[key]||cf.over[c.id]||def?.id||'';rows.push({wd,i,date,c,crs,tid,key})});return rows}
 function madSec(n){const m=String(n||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/(\d+)\D*$/);return m?+m[1]:0}
+/* حضور آخر 14 يوم من إكسير: لكل تاريخ ورقم شعبة: عدد المرصودين + غير الحاضرين فقط */
+function madAtt(){const out={};const from=addDays(today(),-14);
+  S.classes.forEach(c=>{const sec=madSec(c.name);if(!sec)return;const by={};
+    S.attendance.filter(a=>a.classId===c.id&&a.date>=from&&a.date<=today()).forEach(a=>{(by[a.date]=by[a.date]||[]).push(a)});
+    Object.entries(by).forEach(([d,rs])=>{out[d]=out[d]||{};out[d][sec]={n:rs.length,x:rs.filter(a=>a.status&&a.status!=='present').map(a=>{const st=S.students.find(x=>x.id===a.studentId);return st?[st.name,a.status]:null}).filter(Boolean)}})});return out}
 function madPackage(cf){const rows=madRows(cf).filter(r=>r.tid);const by={};
   rows.forEach(r=>{(by[r.tid]=by[r.tid]||[]).push(r)});
-  return{eksir:1,ws:cf.ws,items:Object.entries(by).map(([tid,rs])=>{const t=S.topics.find(x=>x.id===tid);if(!t)return null;const ch=S.chapters.find(x=>x.id===t.chapterId);const co=S.courses.find(x=>x.id===t.courseId);
+  return{eksir:1,ws:cf.ws,att:madAtt(),items:Object.entries(by).map(([tid,rs])=>{const t=S.topics.find(x=>x.id===tid);if(!t)return null;const ch=S.chapters.find(x=>x.id===t.chapterId);const co=S.courses.find(x=>x.id===t.courseId);
     const f=Object.assign(madTexts(t,co?.name),cf.txt[tid]||{});
     return{tid,lesson:t.title,unit:ch?.title||'',crs:co?.name||'',when:rs.map(r=>`${TT_DAYS[r.wd]} ${r.c.name.replace(/^.*?(شعبة|فصل)\s*/,'ش')} ح${fmtNum(r.i+1)}`).join('، '),n:rs.length,sl:rs.map(r=>[r.wd,madSec(r.c.name)]),f,st:cf.st,tt:cf.tt,enr:cf.enr,save:cf.save}}).filter(Boolean)}}
 /* ===== كود «زر إكسير» الذي يعمل داخل منصة مدرستي (لا يعمل داخل إكسير) ===== */
@@ -4582,24 +4587,46 @@ function madBM(){
         else{var bk=byText('button,a','عودة');if(bk)bk.click();log('ما فيه إثراء جاهز لهذا الدرس','#b54708')}}}
       return true};
     var save=async function(){var sv=byText('button','حفظ و إنهاء')||byText('button','حفظ وإنهاء');if(!sv)return false;sv.click();return true};
-    return{byText:byText,tap:tap,fill:fill,save:save}};
+    /* رصد الحضور في جدول «الحضور والتحفيز» */
+    var att=async function(day,doSave){
+      var rows=Array.prototype.slice.call(Dx.querySelectorAll('tr.attend-row'));if(!rows.length){log('ما لقيت جدول الحضور','#b42318');return false}
+      var A=(pkg&&pkg.att)||{};var tx=Dx.body.innerText.replace(/[٠-٩]/g,function(x){return '٠١٢٣٤٥٦٧٨٩'.indexOf(x)});
+      var gd=(tx.match(/(20\d\d)\/(\d{1,2})\/(\d{1,2})/)||[]);var date=gd.length?gd[1]+'-'+('0'+gd[2]).slice(-2)+'-'+('0'+gd[3]).slice(-2):'';
+      var sec=day&&day.sec||+((tx.match(/ثانوي\s*(\d+)/)||tx.match(/(\d+)\s*\|\s*الحصة/)||[])[1]||0);
+      var rec=A[date]&&A[date][sec];if(!rec){log('ما فيه حضور مرصود في إكسير لـ'+(date||'هذا اليوم')+' شعبة '+sec+'، تركتها','#b54708');return false}
+      var setR=function(n,v){var r=Dx.querySelector('input[name="'+n+'"][value="'+v+'"]');if(r&&!r.checked)r.click();return !!r};
+      var MAP={absent:['12','2'],excused:['12','1'],late:['34','3']};var used={},ab=0,lt=0,miss=[];
+      rows.forEach(function(tr){var nm=tr.getAttribute('data-student-name')||(tr.querySelector('td')||{}).textContent||'';var rd=tr.querySelector('input[type=radio][name^="Attend["]');if(!rd)return;var nmA=rd.name,i=(nmA.match(/\d+/)||['0'])[0];
+        var bs=null,sc=0;rec.x.forEach(function(x,k){if(used[k])return;var v=dice(nm,x[0]);if(v>sc){sc=v;bs=k}});
+        if(bs!==null&&sc>=0.8){used[bs]=1;var m=MAP[rec.x[bs][1]]||MAP.absent;setR(nmA,m[0]);setR('List['+i+'].AttendStatusId',m[1]);if(m[0]==='12')ab++;else lt++}else setR(nmA,'0')});
+      rec.x.forEach(function(x,k){if(!used[k])miss.push(x[0].split(' ').slice(0,2).join(' '))});
+      log('✓ شعبة '+sec+': '+(rows.length-ab-lt)+' حاضر، '+ab+' غائب، '+lt+' متأخر','#027a48');
+      if(miss.length)log('ما لقيت في المنصة: '+esc(miss.join('، '))+'. ارصدهم بنفسك','#b54708');
+      if(doSave){var sv=Array.prototype.slice.call(Dx.querySelectorAll('button')).filter(function(b){return vis(b)&&b.textContent.trim()==='حفظ'})[0];if(!sv){log('ما لقيت زر «حفظ»','#b42318');return false}sv.click();await sleep(3500);log('✓ حُفظ الحضور','#027a48')}
+      return true};
+    return{byText:byText,tap:tap,fill:fill,save:save,att:att}};
   /* ===== رسم اللوحة ===== */
+  var attPage=function(){return !!D.querySelector('tr.attend-row')};
   var onForm=function(){return !!D.getElementById('SelectedUnitId')||!!D.getElementById('LectureClassPreparationText')};
   var draw=function(){
     var items=pkg&&pkg.items||[];
     P.innerHTML='<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:16px;flex:1">⚗️ تحضير إكسير</b><button id="emX" style="border:0;background:#eee;border-radius:8px;padding:4px 10px;cursor:pointer">إغلاق</button></div>'+
-      (items.length?'<div style="font-size:12.5px;color:#4f6573;margin-bottom:6px">تحضير الأسبوع من إكسير: '+items.map(function(i){return '«'+esc(i.lesson)+'»'}).join('، ')+' <a href="#" id="emNew" style="color:#0f9b8e">تحديث</a></div>':
+      (pkg?'<div style="font-size:12.5px;color:#4f6573;margin-bottom:6px">تحضير الأسبوع من إكسير: '+items.map(function(i){return '«'+esc(i.lesson)+'»'}).join('، ')+' <a href="#" id="emNew" style="color:#0f9b8e">تحديث</a></div>':
        '<div style="background:#fff7e6;border-radius:10px;padding:8px;margin-bottom:6px">انسخ «تحضير الأسبوع» من إكسير ثم اضغط «لصق من إكسير».</div><button id="emPaste" style="width:100%;border:1px solid #0f9b8e;background:#fff;color:#0f9b8e;border-radius:8px;padding:7px;margin-bottom:6px;cursor:pointer">📋 لصق من إكسير</button><textarea id="emIn" placeholder="أو الصق هنا…" style="width:100%;box-sizing:border-box;height:40px;border:1px solid #9fb4c0;border-radius:8px;padding:6px;font:12px monospace"></textarea>')+
       (items.length&&!onForm()?'<div style="border:1px solid #d5e3ea;border-radius:10px;padding:10px;margin:8px 0"><b>التحضير الآلي الكامل</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><select id="emWk" style="padding:6px;border-radius:8px;border:1px solid #9fb4c0"><option value="0">الأسبوع الحالي</option><option value="1">الأسبوع الجاي</option></select><select id="emDay" style="padding:6px;border-radius:8px;border:1px solid #9fb4c0"><option value="all">كل الأسبوع</option>'+DAYS.map(function(d,i){return '<option value="'+i+'">'+d+' فقط</option>'}).join('')+'</select></div>'+
         '<label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px"><input type="checkbox" id="emSave" checked> احفظ كل حصة بعد تعبئتها</label>'+
         '<button id="emGo" style="margin-top:8px;width:100%;border:0;border-radius:8px;padding:9px;background:#0f9b8e;color:#fff;font-weight:700;cursor:pointer">⚡ حضّر كل الحصص</button></div>':'')+
       (items.length&&onForm()?items.map(function(it,i){return '<div style="border:1px solid #d5e3ea;border-radius:10px;padding:8px;margin-bottom:6px"><b>'+esc(it.lesson)+'</b><button data-i="'+i+'" style="margin-top:6px;width:100%;border:0;border-radius:8px;padding:7px;background:#0f9b8e;color:#fff;font-weight:700;cursor:pointer">عبّئ هذه الصفحة بهذا الدرس</button></div>'}).join(''):'')+
+      (pkg&&pkg.att&&!onForm()&&!attPage()?'<div style="border:1px solid #d5e3ea;border-radius:10px;padding:10px;margin:8px 0"><b>رصد الحضور من إكسير</b><select id="emAD" style="width:100%;margin-top:8px;padding:6px;border-radius:8px;border:1px solid #9fb4c0">'+DAYS.map(function(d,i){return '<option value="'+i+'"'+(i===new Date().getDay()?' selected':'')+'>'+d+(i===new Date().getDay()?' (اليوم)':'')+'</option>'}).join('')+'</select><label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px"><input type="checkbox" id="emASave" checked> احفظ الحضور لكل حصة</label><button id="emAGo" style="margin-top:8px;width:100%;border:0;border-radius:8px;padding:9px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer">✅ ارصد حضور هذا اليوم</button></div>':'')+
+      (pkg&&pkg.att&&attPage()?'<button id="emA1" style="width:100%;border:0;border-radius:8px;padding:9px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;margin:6px 0">✅ عبّئ الحضور من إكسير</button>':'')+
       '<div id="emLog" style="font-size:12px;line-height:1.8;max-height:200px;overflow:auto;margin-top:8px"></div><div id="emFrame"></div>';
     D.getElementById('emX').onclick=function(){P.remove()};
     var nw=D.getElementById('emNew');if(nw)nw.onclick=function(e){e.preventDefault();pkg=null;localStorage.removeItem(K);draw()};
     var pb=D.getElementById('emPaste');if(pb)pb.onclick=async function(){try{var t=await navigator.clipboard.readText();if(setPkg(t)){draw();log('✓ تم أخذ تحضير الأسبوع','#027a48')}else log('الحافظة ما فيها تحضير إكسير. ارجع لإكسير واضغط «نسخ تحضير الأسبوع»','#b42318')}catch(e){log('المتصفح منع القراءة من الحافظة، الصق في المربع تحت','#b54708')}};
     var ti=D.getElementById('emIn');if(ti)ti.oninput=function(){if(setPkg(ti.value)){draw();log('✓ تم أخذ تحضير الأسبوع','#027a48')}};
     Array.prototype.forEach.call(P.querySelectorAll('[data-i]'),function(b){b.onclick=async function(){var T=tools(D,W);if(await T.fill(pkg.items[+b.dataset.i]))log('✔ جاهز. راجع واضغط «حفظ و إنهاء»','#027a48')}});
+    var ag=D.getElementById('emAGo');if(ag)ag.onclick=function(){autoAtt(D.getElementById('emAD').value,D.getElementById('emASave').checked)};
+    var a1=D.getElementById('emA1');if(a1)a1.onclick=function(){tools(D,W).att(null,false).then(function(ok){if(ok)log('راجع الأسماء واضغط «حفظ»','#027a48')})};
     var go=D.getElementById('emGo');if(go)go.onclick=function(){auto(+D.getElementById('emWk').value,D.getElementById('emDay').value,D.getElementById('emSave').checked)}};
   /* ===== التحضير الآلي: يفتح الجدول في إطار داخل اللوحة ويكرر لكل درس ===== */
   var schedUrl=function(){var a=D.querySelector('a[href*="TeacherSchedule"]');var sid=(location.search.match(/SchoolId=([^&]+)/)||(a&&a.href.match(/SchoolId=([^&]+)/))||[])[1]||'';return '/SchoolSchedule/Schedule/TeacherSchedule'+(sid?'?SchoolId='+sid:'')};
@@ -4607,6 +4634,19 @@ function madBM(){
   /* أي درس لهذي الحصة؟ حسب اليوم ورقم الشعبة من جدول إكسير */
   var cardItem=function(c){var items=pkg.items,d=+c.dataset.day,m=(c.innerText||'').replace(/[٠-٩]/g,function(x){return '٠١٢٣٤٥٦٧٨٩'.indexOf(x)}).match(/(\d+)\s*$/),sec=m?+m[1]:0;
     var f=items.filter(function(it){return (it.sl||[]).some(function(x){return x[0]===d&&x[1]===sec})})[0]||items.filter(function(it){return (it.sl||[]).some(function(x){return x[0]===d})})[0];return f||itemFor(c.innerText)};
+  var autoAtt=async function(day,doSave){
+    var box=D.getElementById('emFrame');box.innerHTML='<div style="width:336px;height:236px;overflow:hidden;border:1px solid #d5e3ea;border-radius:8px;margin-top:6px"><iframe id="emIf" style="width:1120px;height:786px;border:0;transform:scale(.3);transform-origin:0 0"></iframe></div>';
+    var F=D.getElementById('emIf');var load=function(url){return new Promise(function(r){F.onload=function(){r()};F.src=url})};
+    await load(schedUrl());var Dx=F.contentDocument;
+    var cards=await waitFor(function(){var c=Dx.querySelectorAll('.cs-lesson-card');return c.length?c:null},12000);if(!cards){log('ما ظهر الجدول','#b42318');return}
+    var list=Array.prototype.slice.call(cards).filter(function(c){return c.dataset.day===String(day)}).map(function(c){var a=c.querySelector('a[href]');var m=(c.innerText||'').match(/(\d+)\s*$/);return {href:a&&a.href,sec:m?+m[1]:0}}).filter(function(x){return x.href&&/ManageLecture/i.test(x.href)});
+    log(DAYS[+day]+': '+list.length+' حصة');var ok=0;
+    for(var i=0;i<list.length;i++){await load(list[i].href);Dx=F.contentDocument;var Wx=F.contentWindow;
+      var lk=await waitFor(function(){return Array.prototype.slice.call(Dx.querySelectorAll('a,button')).filter(function(e){return /الحضور والتحفيز/.test(e.textContent)})[0]},10000);
+      if(!lk){log('شعبة '+list[i].sec+': ما لقيت «الحضور والتحفيز»','#b42318');continue}lk.click();
+      if(!await waitFor(function(){return Dx.querySelector('tr.attend-row')},10000)){log('شعبة '+list[i].sec+': ما انفتح جدول الحضور (ممكن الحصة ما بدأت)','#b54708');continue}
+      await sleep(600);if(await tools(Dx,Wx).att({sec:list[i].sec},doSave))ok++}
+    log(ok?'✔ انتهى رصد الحضور: '+ok+' حصة':'ما انرصد شي',ok?'#027a48':'#b54708')};
   var auto=async function(wk,day,doSave){
     var box=D.getElementById('emFrame');box.innerHTML='<div style="font-size:12px;color:#4f6573;margin-top:6px">المنصة وهي تحضّر:</div><div style="width:336px;height:236px;overflow:hidden;border:1px solid #d5e3ea;border-radius:8px"><iframe id="emIf" style="width:1120px;height:786px;border:0;transform:scale(.3);transform-origin:0 0"></iframe></div>';
     var F=D.getElementById('emIf');var go=D.getElementById('emGo');if(go){go.disabled=true;go.textContent='… جاري التحضير'}
@@ -4662,16 +4702,16 @@ PAGES.madprep={title:'التحضير الجماعي في مدرستي',render(v)
      <ol class="mp-steps">
       <li><b>مرة وحدة فقط:</b> ركّب «زر إكسير» في المتصفح.<div class="mp-bm"><a class="btn btn-primary" id="mbm" href="${bm}" draggable="true" onclick="event.preventDefault();toast('اسحب الزر إلى شريط الإشارات المرجعية','bad')">⚗️ زر إكسير</a><span class="muted" style="font-size:12.5px">في الكمبيوتر: اسحب الزر الأخضر إلى شريط الإشارات فوق في كروم (إذا ما يظهر الشريط اضغط Ctrl+Shift+B).</span></div>
        <details style="margin-top:6px"><summary class="muted" style="cursor:pointer;font-size:13px">في الآيباد (Safari)</summary><div class="muted" style="font-size:13px;line-height:1.9">١) اضغط «نسخ كود الزر».<br>٢) في Safari أضف أي صفحة للإشارات (زر المشاركة ← إضافة إشارة) وسمّها «إكسير».<br>٣) افتح الإشارات ← تعديل ← الإشارة «إكسير» ← امسح العنوان والصق الكود ← تم.</div><button class="btn btn-ghost btn-sm" id="mcode" style="margin-top:6px">📋 نسخ كود الزر</button></details></li>
-      <li>اضغط <button class="btn btn-primary btn-sm" id="mcopy">📋 نسخ تحضير الأسبوع (${fmtNum(pkg.items.length)} درس)</button></li>
+      <li>اضغط <button class="btn btn-primary btn-sm" id="mcopy">📋 نسخ التحضير والحضور (${fmtNum(pkg.items.length)} درس)</button> <span class="muted" style="font-size:12.5px">ينسخ دروس الأسبوع وحضور طلابك لآخر أسبوعين</span></li>
       <li>افتح <a href="https://schools.madrasati.sa" target="_blank" rel="noopener">منصة مدرستي</a> وادخل بحسابك بنفاذ (أنت تدخل بنفسك).</li>
-      <li>اضغط «⚗️ زر إكسير» من الإشارات، واضغط «📋 لصق من إكسير».</li>
-      <li>اختر <b>الأسبوع الحالي أو الجاي</b>، و<b>كل الأسبوع أو يوم واحد</b>، ثم <b>«⚡ حضّر كل الحصص»</b>. الزر يقرأ جدولك المسند من المنصة، ويختار الحصص اللي ما تحضّرت، ويعبّي ويحفظ كل وحدة، وأنت تتابعه في نافذة صغيرة.</li></ol>
+      <li>اضغط «⚗️ تحضير إكسير» (الزر الأخضر داخل جدولك إذا ركّبت الإضافة، أو من الإشارات).</li>
+      <li>اختر <b>الأسبوع الحالي أو الجاي</b>، و<b>كل الأسبوع أو يوم واحد</b>، ثم <b>«⚡ حضّر كل الحصص»</b>. الزر يقرأ جدولك المسند من المنصة، ويختار الحصص اللي ما تحضّرت، ويعبّي ويحفظ كل وحدة، وأنت تتابعه في نافذة صغيرة.</li><li><b>رصد الحضور:</b> من نفس اللوحة اختر اليوم واضغط «✅ ارصد حضور هذا اليوم». ينقل حضور إكسير (حاضر، غائب، متأخر، مستأذن = غائب بعذر) لكل حصص اليوم ويحفظه. أي اسم ما يتطابق يقول لك عنه.</li></ol>
      <div class="muted" style="font-size:12.5px;margin-top:8px;line-height:1.8">🔒 الزر ما يشوف كلمة مرورك ولا يتعامل مع نفاذ، ويشتغل بس على الصفحة اللي فاتحها. الواجبات والاختبارات تحتاج مواعيد تسليم، فأضفها بنفسك إذا تبيها. إذا غيّرت المنصة شكل صفحة التحضير ممكن الزر يحتاج تحديث، وقتها كمّل التعبئة يدوياً وبلّغني.</div></div>`;
    $('#mws',v).onchange=e=>{cf.ws=e.target.value||madWeekStart();keep();draw()};
    $$('[data-ov]',v).forEach(s=>s.onchange=()=>{cf.over[s.dataset.ov]=s.value;keep();draw()});
    $$('[data-tx]',v).forEach(ta=>{let tm;ta.oninput=()=>{const [tid,k]=ta.dataset.tx.split('|');if(!tid||tid==='undefined')return;cf.txt[tid]=cf.txt[tid]||{};cf.txt[tid][k]=ta.value;clearTimeout(tm);tm=setTimeout(keep,500)}});
    $('#menr',v).onchange=e=>{cf.enr=e.target.checked;keep()};$('#msave',v).onchange=e=>{cf.save=e.target.checked;keep()};
-   $('#mcopy',v).onclick=()=>{const p=madPackage(cf);if(!p.items.length)return toast('ما فيه دروس للنسخ','bad');copyText(JSON.stringify(p),'نُسخ تحضير الأسبوع، الصقه في زر إكسير داخل مدرستي')};
+   $('#mcopy',v).onclick=()=>{const p=madPackage(cf);if(!p.items.length&&!Object.keys(p.att).length)return toast('ما فيه دروس ولا حضور للنسخ','bad');copyText(JSON.stringify(p),'نُسخ التحضير والحضور، افتح مدرستي واضغط زر إكسير')};
    $('#mcode',v).onclick=()=>copyText(madBookmarklet(),'نُسخ كود الزر')};
   draw()}};
 (function(){const st=document.createElement('style');st.textContent=`.mp-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.mp-day{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
